@@ -1,0 +1,170 @@
+{
+ "soumission": "ameliorations/soumission_mlp",
+ "numpy": "2.5.5",
+ "pandas": "3.1.2",
+ "cas_limites": {
+  "lignes_cellule": 4778,
+  "une seule ligne": {
+   "ok": true,
+   "min": 83.09377650708882,
+   "max": 98.36886266123389,
+   "non_croissant": true
+  },
+  "aucune cible": {
+   "ok": true,
+   "min": null,
+   "max": null,
+   "non_croissant": true
+  },
+  "aucun check-up connu": {
+   "ok": true,
+   "min": 95.56301711793004,
+   "max": 97.41660034874762,
+   "non_croissant": true
+  },
+  "colonnes objet et None": {
+   "ok": true,
+   "min": 94.38574977160738,
+   "max": 96.26636637777032,
+   "non_croissant": true
+  },
+  "domaine inconnu (4 Ah)": {
+   "ok": true,
+   "min": 87.87015427110802,
+   "max": 92.7907460611581,
+   "non_croissant": true
+  },
+  "cibles désordonnées": {
+   "ok": true,
+   "min": 89.44461252776041,
+   "max": 92.92172581575642,
+   "non_croissant": true
+  },
+  "cible avant le dernier CU": {
+   "ok": true,
+   "min": 93.08321496038941,
+   "max": 93.21636052943569,
+   "non_croissant": true
+  },
+  "horizon très long": {
+   "ok": true,
+   "min": 35.03643438702489,
+   "max": 60.26816769174821,
+   "non_croissant": true
+  },
+  "cellule calendaire simulée": {
+   "ok": true,
+   "min": 91.91928932291266,
+   "max": 92.5364740245617,
+   "non_croissant": true
+  },
+  "check-up qui disparaît": {
+   "ok": true,
+   "min": 60.2230834322502,
+   "max": 60.2230834322502,
+   "non_croissant": true
+  },
+  "capteurs manquants": {
+   "ok": true,
+   "min": 91.80385947103184,
+   "max": 92.92657143267678,
+   "non_croissant": true
+  },
+  "colonnes dans un autre ordre": {
+   "ok": true,
+   "min": 91.79865133777523,
+   "max": 92.92172581575642,
+   "non_croissant": true
+  },
+  "has_cu booléen": {
+   "ok": true,
+   "min": 92.92172581575642,
+   "max": 92.92172581575642,
+   "non_croissant": true
+  },
+  "temps_historique_complet_ms": 8.686116800527088
+ },
+ "cas_limites_cellule": "cell_d7eb201539aba98b",
+ "cas_limites_courte": {
+  "lignes_cellule": 39,
+  "une seule ligne": {
+   "ok": true,
+   "min": 75.20097134848353,
+   "max": 95.80840192308976,
+   "non_croissant": true
+  },
+  "aucune cible": {
+   "ok": true,
+   "min": null,
+   "max": null,
+   "non_croissant": true
+  },
+  "aucun check-up connu": {
+   "ok": true,
+   "min": 59.99448847562674,
+   "max": 81.99670998893517,
+   "non_croissant": true
+  },
+  "colonnes objet et None": {
+   "ok": true,
+   "min": 63.20107721897489,
+   "max": 81.43905709923197,
+   "non_croissant": true
+  },
+  "domaine inconnu (4 Ah)": {
+   "ok": true,
+   "min": 80.83219332511008,
+   "max": 91.60032453132015,
+   "non_croissant": true
+  },
+  "cibles désordonnées": {
+   "ok": true,
+   "min": 54.977601274603956,
+   "max": 81.34140188974283,
+   "non_croissant": true
+  },
+  "cible avant le dernier CU": {
+   "ok": true,
+   "min": 84.75418255034205,
+   "max": 91.14615352955147,
+   "non_croissant": true
+  },
+  "horizon très long": {
+   "ok": true,
+   "min": 30.0,
+   "max": 30.0,
+   "non_croissant": true
+  },
+  "cellule calendaire simulée": {
+   "ok": true,
+   "min": 85.24658582370773,
+   "max": 87.8378480606654,
+   "non_croissant": true
+  },
+  "check-up qui disparaît": {
+   "ok": true,
+   "min": 81.34140188974281,
+   "max": 81.34140188974281,
+   "non_croissant": true
+  },
+  "capteurs manquants": {
+   "ok": true,
+   "min": 63.54070774424197,
+   "max": 81.58619592859758,
+   "non_croissant": true
+  },
+  "colonnes dans un autre ordre": {
+   "ok": true,
+   "min": 62.93576508199464,
+   "max": 81.34140188974283,
+   "non_croissant": true
+  },
+  "has_cu booléen": {
+   "ok": true,
+   "min": 81.34140188974281,
+   "max": 81.34140188974281,
+   "non_croissant": true
+  },
+  "temps_historique_complet_ms": 6.759966802201234
+ }
+}

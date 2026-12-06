@@ -1,0 +1,4 @@
+Résultats dans /Users/leperegabin/Desktop/ia_pau/gradient_boosting/journaux/eval_propre_final/run_qbolwn3q
+final | évaluation
+final | ok
+Classement dans /Users/leperegabin/Desktop/ia_pau/gradient_boosting/journaux/eval_propre_final/run_qbolwn3q/classement.csv

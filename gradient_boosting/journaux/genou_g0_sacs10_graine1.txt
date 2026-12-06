@@ -1,0 +1,27 @@
+bloc 0 : 326266 couples d'entraînement, 208864 de validation, 362 s
+bloc 1 : 308678 couples d'entraînement, 351092 de validation, 723 s
+bloc 2 : 298055 couples d'entraînement, 324689 de validation, 1049 s
+bloc 3 : 305208 couples d'entraînement, 287940 de validation, 1393 s
+bloc 4 : 313913 couples d'entraînement, 245596 de validation, 1715 s
+
+Découpe : cellule ; paramètres : {"num_leaves": 63, "min_data_in_leaf": 300, "num_threads": 3} ; masquées : - ; graine 1
+                      macro  3.0Ah  5.0Ah  2.5Ah
+methode                                         
+ref_lineaire          9.244  9.586  5.660  7.463
+ref_racine            6.399  6.587  4.706  5.249
+residu@100            2.911  2.767  4.024  3.905
+residu@200            2.571  2.399  4.366  3.476
+residu@300            2.543  2.367  4.436  3.439
+residu@400            2.540  2.364  4.412  3.442
+residu_seul@100       3.675  3.614  4.150  4.092
+residu_aig@100        2.852  2.699  4.024  3.905
+residu_seul@200       3.218  3.072  4.928  3.877
+residu_aig@200        2.515  2.335  4.366  3.476
+residu_seul@300       3.108  2.908  5.638  3.889
+residu_aig@300        2.475  2.289  4.436  3.439
+residu_seul@400       3.037  2.825  5.675  3.883
+residu_aig@400        2.464  2.278  4.412  3.442
+residu_aig_iso@400    2.455  2.267  4.412  3.438
+residu_aig_3sacs@400  2.512  2.300  4.854  3.546
+residu_aig_5sacs@400  2.490  2.291  4.651  3.486
+prédictions hors bloc écrites dans cache/oof_genou_g0_sacs10_graine1.parquet

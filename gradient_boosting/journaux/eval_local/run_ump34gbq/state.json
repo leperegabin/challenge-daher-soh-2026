@@ -1,0 +1,34 @@
+{
+  "protocol": {
+    "test": "e85b8afe73709a1f9723735b6760212403de2925b4dce37767e377284c648c9a",
+    "schema": "73fb7513d7ad305a15b41865680eee95348926395173678eab1e638b118ff8ae",
+    "evaluator": "edb979b459d323ee2af9d4a1f5e302b4e7794f8a7b74b016f674d6274d50d63c",
+    "launcher": "b951a4eb7606aff3afd910c43c99061e20b17c8bb8f00508989d5feeb021c598",
+    "batch": "fd2af5b355526eb1aaca38cb1a524f62dae6b65aae537a51bf36e5ffb04faddf",
+    "origin_stride": 8,
+    "target_stride": 8
+  },
+  "entries": {
+    "final": {
+      "signature": {
+        "arbres.py": "90294508af1a311fb1d7016cc29f2e00e70594891a14c3bec7d594bdbd20abb1",
+        "foret.npz": "ceeb2151cbe2b53e4f30b7c74674e427a38b2ddf38254e4e2b5ccb88072a99df",
+        "foret_seul.npz": "241872c8a2280464fe1196e872e898e5089d1c2105d12b5b6a869a63efc2fa02",
+        "jumeaux.npz": "7965d8036d47d8da70fcc3061951ddd4fd92b3315fac765b16bf0b30879a7498",
+        "modele.json": "b5e3176620f894ba04b8b03e2c2f9551567856d39437ff878159428b5995e0c8",
+        "requirements.txt": "e09f656c130b9c08b2c5ab7187c891295e449ed77febea2a6ceee9cc98ccb0fc",
+        "submission.py": "57faa19a90850ba67661fedba18aa6f8603023f6ad1dc11a47b6a1ac682f3a4a",
+        "variables.py": "e3bfbcce1b372b02af6cfdb2cda7f7235cb9bb3364978c07ebbbf698bc2f742a"
+      },
+      "result": {
+        "status": "ok",
+        "mae_macro_cell_pts": 2.435007468331359,
+        "inference_seconds": 208.60162485396722,
+        "n_origins": 4128,
+        "n_pairs": 546948,
+        "n_cells": 26,
+        "attempt": "final/tentative_kqvhgrml"
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+105 cellules d'entraînement
+foret : modèle 1/10, 252506 couples, 25 s
+foret : modèle 2/10, 264482 couples, 53 s
+foret : modèle 3/10, 258409 couples, 80 s
+foret : modèle 4/10, 263291 couples, 108 s
+foret : modèle 5/10, 250297 couples, 133 s
+foret : modèle 6/10, 260953 couples, 159 s
+foret : modèle 7/10, 255695 couples, 184 s
+foret : modèle 8/10, 258413 couples, 210 s
+foret : modèle 9/10, 251086 couples, 237 s
+foret : modèle 10/10, 257750 couples, 264 s
+foret : écart numpy / LightGBM = 2.42e-13
+foret_seul : modèle 1/3, 307623 couples, 326 s
+foret_seul : modèle 2/3, 307623 couples, 359 s
+foret_seul : modèle 3/3, 307623 couples, 392 s
+foret_seul : écart numpy / LightGBM = 1.28e-13
+soumission écrite dans /Users/leperegabin/Desktop/ia_pau/gradient_boosting/essai_local/final_g10

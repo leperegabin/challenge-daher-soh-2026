@@ -1,0 +1,4 @@
+Résultats dans /Users/leperegabin/Desktop/ia_pau/gradient_boosting/journaux/eval_iso/run_04wdfxmj
+final_iso | évaluation
+final_iso | ok
+Classement dans /Users/leperegabin/Desktop/ia_pau/gradient_boosting/journaux/eval_iso/run_04wdfxmj/classement.csv

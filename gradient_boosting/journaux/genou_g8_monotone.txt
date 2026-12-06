@@ -1,0 +1,21 @@
+[LightGBM] [Fatal] Cannot use ``monotone_constraints`` in regression_l1 objective, please disable it.
+Traceback (most recent call last):
+  File "/Users/leperegabin/Desktop/ia_pau/gradient_boosting/valider.py", line 269, in <module>
+    main()
+  File "/Users/leperegabin/Desktop/ia_pau/gradient_boosting/valider.py", line 223, in main
+    S = ensemble(cible, params, seul=False)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/leperegabin/Desktop/ia_pau/gradient_boosting/valider.py", line 206, in ensemble
+    modele = entrainer(tr, cible, {**p, "seed": s + 100 * args.graine},
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/leperegabin/Desktop/ia_pau/gradient_boosting/valider.py", line 89, in entrainer
+    return lgb.train(p, ds, num_boost_round=n_arbres)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/leperegabin/.cache/uv/archive-v0/aLu87waLUHyzs6Cc/lib/python3.12/site-packages/lightgbm/engine.py", line 296, in train
+    booster = Booster(params=params, train_set=train_set)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/leperegabin/.cache/uv/archive-v0/aLu87waLUHyzs6Cc/lib/python3.12/site-packages/lightgbm/basic.py", line 3762, in __init__
+    _safe_call(
+  File "/Users/leperegabin/.cache/uv/archive-v0/aLu87waLUHyzs6Cc/lib/python3.12/site-packages/lightgbm/basic.py", line 297, in _safe_call
+    raise LightGBMError(_LIB.LGBM_GetLastError().decode("utf-8"))
+lightgbm.basic.LightGBMError: Cannot use ``monotone_constraints`` in regression_l1 objective, please disable it.

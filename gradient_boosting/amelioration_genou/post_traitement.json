@@ -1,0 +1,276 @@
+{
+ "isotone": {
+  "g0_temoin": {
+   "base": {
+    "macro": 2.4402,
+    "A": 2.26,
+    "B": 3.367,
+    "C": 4.342
+   },
+   "isotone": {
+    "macro": 2.4299,
+    "A": 2.25,
+    "B": 3.355,
+    "C": 4.342
+   },
+   "gain": -0.0103,
+   "ic95": [
+    -0.0135,
+    -0.0074
+   ],
+   "cellules_ameliorees": 111,
+   "cellules_degradees": 0,
+   "cellules": 131,
+   "pire_cellule": 0.0
+  },
+  "g0_graine1": {
+   "base": {
+    "macro": 2.5124,
+    "A": 2.3,
+    "B": 3.546,
+    "C": 4.854
+   },
+   "isotone": {
+    "macro": 2.4996,
+    "A": 2.286,
+    "B": 3.539,
+    "C": 4.854
+   },
+   "gain": -0.0128,
+   "ic95": [
+    -0.0168,
+    -0.0091
+   ],
+   "cellules_ameliorees": 111,
+   "cellules_degradees": 0,
+   "cellules": 131,
+   "pire_cellule": 0.0
+  },
+  "g1_tout": {
+   "base": {
+    "macro": 2.4892,
+    "A": 2.31,
+    "B": 3.338,
+    "C": 4.514
+   },
+   "isotone": {
+    "macro": 2.4793,
+    "A": 2.299,
+    "B": 3.326,
+    "C": 4.514
+   },
+   "gain": -0.0099,
+   "ic95": [
+    -0.0136,
+    -0.0068
+   ],
+   "cellules_ameliorees": 107,
+   "cellules_degradees": 0,
+   "cellules": 131,
+   "pire_cellule": 0.0
+  },
+  "g1_graine1": {
+   "base": {
+    "macro": 2.5496,
+    "A": 2.355,
+    "B": 3.539,
+    "C": 4.634
+   },
+   "isotone": {
+    "macro": 2.537,
+    "A": 2.341,
+    "B": 3.532,
+    "C": 4.634
+   },
+   "gain": -0.0126,
+   "ic95": [
+    -0.0165,
+    -0.009
+   ],
+   "cellules_ameliorees": 110,
+   "cellules_degradees": 0,
+   "cellules": 131,
+   "pire_cellule": 0.0
+  },
+  "g5_origine": {
+   "base": {
+    "macro": 2.4963,
+    "A": 2.306,
+    "B": 3.411,
+    "C": 4.614
+   },
+   "isotone": {
+    "macro": 2.4866,
+    "A": 2.296,
+    "B": 3.404,
+    "C": 4.614
+   },
+   "gain": -0.0096,
+   "ic95": [
+    -0.0129,
+    -0.0068
+   ],
+   "cellules_ameliorees": 109,
+   "cellules_degradees": 0,
+   "cellules": 131,
+   "pire_cellule": 0.0
+  },
+  "g7_decal": {
+   "base": {
+    "macro": 2.5568,
+    "A": 2.379,
+    "B": 3.442,
+    "C": 4.496
+   },
+   "isotone": {
+    "macro": 2.5448,
+    "A": 2.366,
+    "B": 3.427,
+    "C": 4.496
+   },
+   "gain": -0.012,
+   "ic95": [
+    -0.0156,
+    -0.0088
+   ],
+   "cellules_ameliorees": 108,
+   "cellules_degradees": 0,
+   "cellules": 131,
+   "pire_cellule": 0.0
+  }
+ },
+ "graines": {
+  "g0_temoin+g0_graine1": {
+   "couples_communs": 1151858,
+   "graine0": {
+    "macro": 2.4416,
+    "A": 2.262,
+    "B": 3.364,
+    "C": 4.342
+   },
+   "graine1": {
+    "macro": 2.5135,
+    "A": 2.302,
+    "B": 3.543,
+    "C": 4.854
+   },
+   "moyenne": {
+    "macro": 2.4555,
+    "A": 2.26,
+    "B": 3.426,
+    "C": 4.596
+   },
+   "moyenne_isotone": {
+    "macro": 2.4463,
+    "A": 2.25,
+    "B": 3.419,
+    "C": 4.595
+   }
+  },
+  "g1_tout+g1_graine1": {
+   "couples_communs": 1151858,
+   "graine0": {
+    "macro": 2.4907,
+    "A": 2.312,
+    "B": 3.335,
+    "C": 4.514
+   },
+   "graine1": {
+    "macro": 2.5506,
+    "A": 2.356,
+    "B": 3.535,
+    "C": 4.634
+   },
+   "moyenne": {
+    "macro": 2.4974,
+    "A": 2.309,
+    "B": 3.413,
+    "C": 4.572
+   },
+   "moyenne_isotone": {
+    "macro": 2.4882,
+    "A": 2.3,
+    "B": 3.407,
+    "C": 4.572
+   }
+  }
+ },
+ "sacs": {
+  "g0_sacs10": {
+   "3sacs": {
+    "macro": 2.4402,
+    "A": 2.26,
+    "B": 3.367,
+    "C": 4.342
+   },
+   "3sacs_isotone": {
+    "macro": 2.4299,
+    "A": 2.25,
+    "B": 3.355,
+    "C": 4.342
+   },
+   "5sacs": {
+    "macro": 2.4366,
+    "A": 2.252,
+    "B": 3.42,
+    "C": 4.335
+   },
+   "5sacs_isotone": {
+    "macro": 2.4275,
+    "A": 2.242,
+    "B": 3.412,
+    "C": 4.335
+   },
+   "10sacs": {
+    "macro": 2.4571,
+    "A": 2.263,
+    "B": 3.458,
+    "C": 4.505
+   },
+   "10sacs_isotone": {
+    "macro": 2.4477,
+    "A": 2.253,
+    "B": 3.448,
+    "C": 4.505
+   }
+  },
+  "g0_sacs10_graine1": {
+   "3sacs": {
+    "macro": 2.5124,
+    "A": 2.3,
+    "B": 3.546,
+    "C": 4.854
+   },
+   "3sacs_isotone": {
+    "macro": 2.4996,
+    "A": 2.286,
+    "B": 3.539,
+    "C": 4.854
+   },
+   "5sacs": {
+    "macro": 2.4902,
+    "A": 2.291,
+    "B": 3.486,
+    "C": 4.651
+   },
+   "5sacs_isotone": {
+    "macro": 2.4784,
+    "A": 2.278,
+    "B": 3.48,
+    "C": 4.651
+   },
+   "10sacs": {
+    "macro": 2.4643,
+    "A": 2.278,
+    "B": 3.442,
+    "C": 4.412
+   },
+   "10sacs_isotone": {
+    "macro": 2.4547,
+    "A": 2.267,
+    "B": 3.438,
+    "C": 4.412
+   }
+  }
+ }
+}

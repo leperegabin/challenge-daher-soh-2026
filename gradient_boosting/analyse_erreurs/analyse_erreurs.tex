@@ -1,0 +1,903 @@
+% !TEX program = lualatex
+% ============================================================================
+%  Data Challenge 2026 — Daher : analyse des erreurs du modèle LightGBM
+%  (même mise en page que les documents précédents)
+%  Compilation : LuaLaTeX (deux passes), depuis le dossier gradient_boosting/analyse_erreurs/
+%  Figures (figures/) et tableaux (tables/) produits par analyse_erreurs.py
+% ============================================================================
+\documentclass[11pt,a4paper,oneside]{book}
+
+\usepackage[a4paper, top=2cm, bottom=2cm, left=1.7cm, right=1.7cm]{geometry}
+\usepackage{fontspec}
+\usepackage[french]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{unicode-math}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,calc,angles,quotes,arrows.meta,decorations.pathreplacing,positioning}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots,fillbetween}
+\usepackage{needspace}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{parskip}
+\usepackage{multicol}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{hyperref}
+
+% ----------------------------------------------------------------------------
+%  Couleurs et polices (identiques au cours)
+% ----------------------------------------------------------------------------
+\definecolor{accent}{HTML}{B4462E}
+\definecolor{encre}{HTML}{23252B}
+\definecolor{gris}{HTML}{8C857A}
+\definecolor{darkgreen}{RGB}{0,100,0}
+% Une couleur par domaine (corpus)
+\definecolor{domA}{HTML}{B4462E}
+\definecolor{domB}{HTML}{2E6FB4}
+\definecolor{domC}{HTML}{5B8C3A}
+\definecolor{violet}{HTML}{7A4FA0}
+
+\IfFontExistsTF{EBGaramond-Regular.otf}
+  {\setmainfont{EBGaramond}[Extension=.otf, UprightFont=*-Regular,
+     ItalicFont=*-Italic, BoldFont=*-SemiBold, BoldItalicFont=*-SemiBoldItalic,
+     Numbers=OldStyle]
+   \newfontfamily\chiffres{EBGaramond}[Extension=.otf, UprightFont=*-SemiBold,
+     Numbers=Lining]}
+  {\setmainfont{EB Garamond}[Numbers=OldStyle, BoldFont={* SemiBold}]
+   \newfontfamily\chiffres{EB Garamond SemiBold}[Numbers=Lining]}
+
+\IfFontExistsTF{Garamond-Math.otf}
+  {\setmathfont{Garamond-Math.otf}[StylisticSet={7,9}]}
+  {\setmathfont{Latin Modern Math}}
+
+\color{encre}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.3em}
+\linespread{1.04}
+\setlength{\emergencystretch}{2.5em}
+
+\hypersetup{colorlinks=true, linkcolor=encre, citecolor=green, urlcolor=accent}
+
+% Style commun des graphiques
+\pgfplotsset{
+  cours/.style={
+    axis lines=left, axis line style={encre, thick, -{Stealth}},
+    tick style={encre}, tick label style={font=\footnotesize},
+    label style={font=\small}, title style={font=\small\itshape},
+    grid=major, grid style={gris!25, very thin},
+    legend style={font=\footnotesize, draw=none, fill=white, fill opacity=0.85, text opacity=1},
+    legend cell align=left,
+    every axis plot/.append style={line join=round},
+    /pgf/number format/use comma, /pgf/number format/1000 sep={\,}},
+}
+
+% ----------------------------------------------------------------------------
+%  En-têtes et pieds de page
+% ----------------------------------------------------------------------------
+\pagestyle{fancy}
+\setlength{\headheight}{14pt}
+\fancyhf{}
+\newcommand{\piedDePage}{%
+  \fancyfoot[L]{\small\color{gris}gabin.lepere.pro@gmail.com}%
+  \fancyfoot[C]{\small\color{gris}\chiffres\thepage}%
+  \fancyfoot[R]{\small\color{gris}\textsc{G.~Lepere}}}
+\piedDePage
+\fancyhead[L]{\small\color{gris}\itshape\nouppercase{\leftmark}}
+\fancyhead[R]{\small\color{gris}Analyse des erreurs \textperiodcentered{} Daher 2026}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{gris!50}\hrule width\headwidth height\headrulewidth}}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \piedDePage
+  \renewcommand{\headrulewidth}{0pt}}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+
+\newcommand{\capsesp}[1]{%
+  {\footnotesize\addfontfeature{LetterSpace=14}\MakeUppercase{#1}}}
+
+% Rappel de cours :  \rappel[Titre]{Texte}
+\newtcolorbox{rappelbox}{enhanced, breakable, sharp corners,
+  colback=accent!5, colframe=accent, boxrule=0pt, leftrule=1.5pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt}
+
+\newcommand{\rappel}[2][]{%
+  \par\vspace{1.3em}%
+  \begin{rappelbox}
+    \noindent{\color{accent}\capsesp{Rappel du cours}}%
+    \if\relax\detokenize{#1}\relax\else
+      \hspace{0.5em}{\color{accent!45}\textbullet}\hspace{0.5em}{\large\itshape #1}%
+    \fi
+    \par\vspace{0.1em}%
+    #2
+  \end{rappelbox}}
+
+% Mise en perspective :  \prolongement[Titre]{Texte}
+\newtcolorbox{prolongementbox}{enhanced, breakable, sharp corners,
+  colback=gris!8, colframe=gris!60, boxrule=0pt, leftrule=1.5pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt}
+
+\newcommand{\prolongement}[2][]{%
+  \par\vspace{1.3em}%
+  \begin{prolongementbox}
+    \noindent{\color{gris}\capsesp{Pour aller plus loin}}%
+    \if\relax\detokenize{#1}\relax\else
+      \hspace{0.5em}{\color{gris!60}\textbullet}\hspace{0.5em}{\large\itshape #1}%
+    \fi
+    \par\vspace{0.1em}%
+    #2
+  \end{prolongementbox}}
+
+% Point d'attention :  \attention[Titre]{Texte}
+\newtcolorbox{attentionbox}{enhanced, breakable, sharp corners,
+  colback=domB!5, colframe=domB, boxrule=0pt, leftrule=1.5pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt}
+
+\newcommand{\attention}[2][]{%
+  \par\vspace{1.3em}%
+  \begin{attentionbox}
+    \noindent{\color{domB}\capsesp{Attention}}%
+    \if\relax\detokenize{#1}\relax\else
+      \hspace{0.5em}{\color{domB!45}\textbullet}\hspace{0.5em}{\large\itshape #1}%
+    \fi
+    \par\vspace{0.1em}%
+    #2
+  \end{attentionbox}}
+
+% Code Python :  \begin{codebox} ... \end{codebox}
+\newtcolorbox{codebox}{enhanced, breakable, sharp corners,
+  colback=gris!6, colframe=gris!60, boxrule=0pt, leftrule=1.5pt,
+  left=10pt, right=10pt, top=4pt, bottom=4pt, fontupper=\small}
+
+% Énoncés :  \enonce{Définition}{Titre facultatif}{Texte}
+\newtcolorbox{enoncebox}{enhanced, breakable, sharp corners,
+  colback=accent!5, colframe=accent, boxrule=0pt, leftrule=1.5pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt}
+
+\newcommand{\enonce}[3]{%
+  \par\vspace{0.8em}%
+  \begin{enoncebox}
+    \noindent{\color{accent}\capsesp{#1}}%
+    \if\relax\detokenize{#2}\relax\else
+      \hspace{0.5em}{\color{accent!45}\textbullet}\hspace{0.5em}{\large\itshape #2}%
+    \fi
+    \par\vspace{0.1em}%
+    #3
+  \end{enoncebox}\par\vspace{0.3em}}
+
+% Légende de figure discrète
+\newcommand{\legende}[1]{\par\vspace{0.2em}{\centering\small\color{gris}\itshape #1\par}\vspace{0.6em}}
+
+% ----------------------------------------------------------------------------
+%  Mise en forme du livre
+% ----------------------------------------------------------------------------
+\setcounter{secnumdepth}{0}
+\setcounter{tocdepth}{0}
+
+\titleformat{\chapter}[display]{\color{encre}}
+  {{\color{gris!60}\titlerule[0.4pt]}\vspace{0.4em}%
+   \hfill{\color{accent!25}\chiffres\fontsize{60}{60}\selectfont\thechapter}%
+   \vspace{0.2em}{\color{gris!60}\titlerule[0.4pt]}}
+  {0.8em}{\fontsize{26}{30}\selectfont}
+  []
+\titlespacing*{\chapter}{0pt}{0pt}{1.6em}
+\titleformat{\section}{\large\scshape\color{accent}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.3em}
+\titleformat{\subsection}{\large\itshape\color{encre}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{1em}{0.2em}
+\let\sectionOrigine\section
+\renewcommand{\section}{\par\Needspace{7\baselineskip}\sectionOrigine}
+
+% Raccourcis mathématiques
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\SoH}{\mathrm{SoH}}
+\newcommand{\EFC}{\mathrm{EFC}}
+\newcommand{\MAE}{\mathrm{MAE}}
+
+% ----------------------------------------------------------------------------
+%  Algorithmes
+% ----------------------------------------------------------------------------
+\usepackage[noend]{algpseudocode}
+\algrenewcommand\algorithmicrequire{\textbf{Entrées :}}
+\algrenewcommand\algorithmicensure{\textbf{Sortie :}}
+\algrenewcommand\algorithmicfor{\textbf{pour}}
+\algrenewcommand\algorithmicforall{\textbf{pour tout}}
+\algrenewcommand\algorithmicdo{\textbf{faire}}
+\algrenewcommand\algorithmicwhile{\textbf{tant que}}
+\algrenewcommand\algorithmicif{\textbf{si}}
+\algrenewcommand\algorithmicthen{\textbf{alors}}
+\algrenewcommand\algorithmicelse{\textbf{sinon}}
+\algrenewcommand\algorithmicreturn{\textbf{renvoyer}}
+\algrenewcommand\algorithmicfunction{\textbf{fonction}}
+\algrenewcommand\alglinenumber[1]{{\color{gris}\footnotesize\chiffres #1}}
+\algrenewcommand{\algorithmiccomment}[1]{\hfill{\color{gris}\itshape #1}}
+\newcommand{\To}{\textbf{ à }}
+
+\newcounter{algo}[chapter]
+\renewcommand{\thealgo}{\thechapter.\arabic{algo}}
+\newenvironment{algo}[1]{%
+  \par\Needspace{8\baselineskip}\vspace{0.9em}%
+  \refstepcounter{algo}%
+  \noindent{\color{accent}\rule{\linewidth}{0.6pt}}\par\nobreak\vspace{0.15em}%
+  \noindent{\color{accent}\capsesp{Algorithme}\hspace{0.35em}{\chiffres\thealgo}}%
+  \hspace{0.5em}{\color{accent!45}\textbullet}\hspace{0.5em}{\itshape #1}\par\nobreak\vspace{0.05em}%
+  \noindent{\color{gris!60}\rule{\linewidth}{0.4pt}}\par\nobreak\vspace{-0.4em}%
+  \begin{algorithmic}[1]}
+  {\end{algorithmic}\par\vspace{0.1em}%
+  \noindent{\color{accent}\rule{\linewidth}{0.6pt}}\par\vspace{0.6em}}
+
+
+% Figure PNG avec légende :  \figure{fichier}{largeur}{légende}
+\newcommand{\fig}[3]{%
+  \par\vspace{0.4em}{\centering\includegraphics[width=#2\linewidth]{figures/#1}\par}%
+  \legende{#3}}
+
+% Étiquettes de source :  \art  \don  \phy  \hyp
+\newcommand{\etiq}[2]{\mbox{\footnotesize\color{#1}[\textsc{#2}]}}
+\newcommand{\art}{\etiq{accent}{article}}
+\newcommand{\don}{\etiq{domB}{données}}
+\newcommand{\phy}{\etiq{domC}{physique}}
+\newcommand{\hyp}{\etiq{violet}{hypothèse}}
+\newcommand{\col}[1]{\texttt{\small #1}}
+
+% Figure et légende insécables (redéfinition de \fig)
+\renewcommand{\fig}[3]{%
+  \par\vspace{0.4em}\noindent\begin{minipage}{\linewidth}%
+  {\centering\includegraphics[width=#2\linewidth]{figures/#1}\par}%
+  \legende{#3}\end{minipage}\par}
+\begin{document}
+
+
+% ============================================================================
+%  Page de titre
+% ============================================================================
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+  \node[anchor=north west, align=left, text=encre]
+    at ([xshift=2.5cm, yshift=-7.5cm]current page.north west)
+    {\fontsize{40}{46}\selectfont Analyse des erreurs\\[0.1em]
+     \fontsize{40}{46}\selectfont du modèle LightGBM};
+  \node[anchor=north west, align=left, text=gris]
+    at ([xshift=2.5cm, yshift=-11.3cm]current page.north west)
+    {\Large\itshape Data Challenge IA Pau 2026 \textperiodcentered{} sujet Daher};
+  \draw[accent, line width=1.2pt]
+    ([xshift=2.5cm, yshift=-12.6cm]current page.north west) -- ++(3cm,0);
+  \begin{scope}[shift={([xshift=2.5cm, yshift=-21cm]current page.north west)}, x=1.3cm, y=1cm]
+    \draw[gris!50, thin] (0,0) -- (12,0);
+    % bande d'erreur de la prédiction, qui s'élargit avec l'horizon
+    \fill[accent!12, domain=4:12, samples=60, smooth]
+      plot (\x, {4.2 - 0.55*sqrt(\x) + 0.09*(\x-4)})
+      -- plot[domain=12:4] (\x, {4.2 - 0.55*sqrt(\x) - 0.09*(\x-4)}) -- cycle;
+    \draw[gris!70, dashed, domain=4:12, samples=60, smooth]
+      plot (\x, {4.2 - 0.55*sqrt(\x)});
+    \draw[encre, line width=1.4pt, domain=0:12, samples=150, smooth]
+      plot (\x, {4.2 - 0.55*sqrt(\x) - 0.12*max(0,\x-8.5)^2});
+    \fill[accent] (4, {4.2 - 0.55*sqrt(4)}) circle (2.2pt);
+    \node[font=\footnotesize, text=gris, anchor=north west] at (0,-0.1) {passé connu};
+    \node[font=\footnotesize, text=gris, anchor=north] at (4,-0.1) {origine};
+    \draw[gris!60, thin] (4,0) -- (4,0.12);
+    \node[font=\footnotesize, text=gris, anchor=north] at (8.5,-0.1) {genou};
+    \draw[gris!60, thin] (8.5,0) -- (8.5,0.12);
+    \node[font=\footnotesize, text=gris, anchor=north east] at (12,-0.1) {horizon};
+  \end{scope}
+  \node[anchor=south west, align=left, text=gris]
+    at ([xshift=2.5cm, yshift=3cm]current page.south west)
+    {{\large\textsc{G.~Lepere}}\\[0.3em]
+     {\small gabin.lepere.pro@gmail.com}\\[0.3em]
+     {\small\chiffres 4--6 décembre 2026}};
+\end{tikzpicture}
+\end{titlepage}
+
+\tableofcontents
+
+% ============================================================================
+\chapter*{Comment lire ce document}
+\markboth{Comment lire ce document}{}
+
+Le modèle LightGBM final obtient une MAE de \textbf{2,44 points} de SoH en validation croisée, contre 6,40 pour la
+référence physique seule. Ce document cherche \emph{où} se trouvent ces 2,44 points, pour décider quoi améliorer d'ici
+dimanche. On découpe l'erreur selon l'horizon, le nombre de check-ups connus, le niveau de SoH, la position par rapport
+au genou, la condition d'essai et le domaine. Le dernier chapitre en tire des pistes d'amélioration, classées par gain
+attendu.
+
+Les chiffres viennent des \emph{prédictions hors bloc} : chaque cellule du train est prédite par un modèle qui ne l'a
+jamais vue, avec exactement la configuration de la soumission. Au total, 1,42 million de couples (origine, cible) sur
+131 cellules.
+
+\enonce{Méthode}{Lire un tableau de découpe}{%
+Chaque tableau découpe les couples en classes (par exemple les horizons de 100 à 200 EFC) et donne cinq nombres par
+classe :
+\begin{itemize}
+  \item \textbf{part du poids} : le poids de la classe dans la métrique du serveur. Il ne vaut pas la part des couples,
+    car chaque cellule pèse autant, quelle que soit sa longueur (chapitre~1) ;
+  \item \textbf{MAE modèle} : l'erreur moyenne du modèle final sur la classe ;
+  \item \textbf{MAE réf.} : l'erreur de la référence en racine (ancrage au dernier check-up et loi en racine de l'EFC,
+    sans LightGBM). Elle montre ce que l'apprentissage apporte ;
+  \item \textbf{biais} : l'erreur signée moyenne, prédit moins vrai. Positif, le modèle est \emph{trop optimiste} : il
+    prévoit un SoH trop haut ;
+  \item \textbf{part de l'erreur} : la part de la MAE totale qui vient de la classe. C'est la colonne qui dit où
+    chercher. Une classe dont la part de l'erreur dépasse nettement sa part du poids est une classe difficile.
+\end{itemize}}
+
+\section{Les fichiers du dossier}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{>{\ttfamily\small}l p{11.6cm}}
+  \toprule
+  \normalfont\textsc{fichier} & \textsc{contenu} \\
+  \midrule
+  analyse\_erreurs.py & le script qui produit toutes les figures, tous les tableaux et tous les chiffres (moins
+    d'une minute, à partir des prédictions hors bloc) \\
+  jumelles\_pures.py & le prédicteur « jumelles seules », qui sert de repère (chapitre~4) \\
+  figures/, tables/ & les figures et les tableaux de ce document \\
+  chiffres.json & tous les chiffres cités \\
+  cellules.csv & l'erreur de chaque cellule, avec sa condition et son genou \\
+  analyse\_erreurs.md & le résumé de cette analyse, rangé pour une IA \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Pour tout régénérer, depuis \texttt{gradient\_boosting/} :
+\begin{codebox}
+\ttfamily
+python valider.py --decoupe cellule \dots{} --oof cache/oof\_cellule.parquet \\
+python valider.py --decoupe condition \dots{} --oof cache/oof\_condition.parquet \\
+python analyse\_erreurs/analyse\_erreurs.py \\
+python analyse\_erreurs/jumelles\_pures.py
+\end{codebox}
+(les options de \texttt{valider.py} sont celles de la configuration finale, voir \texttt{README.md} ; environ dix
+minutes par découpe).
+
+\clearpage
+\enonce{Résumé}{Les idées à retenir}{%
+\begin{enumerate}
+  \item \textbf{Le genou fait la moitié de l'erreur.} Les couples dont l'origine est avant le genou et la cible après
+    pèsent 23~\% du score mais font 48~\% de l'erreur (MAE 5,1). Le modèle y est trop optimiste de 3,2 points en
+    moyenne : il voit venir le genou trop tard.
+  \item \textbf{Le genou est très reproductible d'une jumelle à l'autre} : à condition égale, l'écart-type du SoH au genou
+    est de 1,6 point, contre 6,1 sur l'ensemble des cellules. C'est la meilleure piste : donner au modèle le genou des jumelles.
+  \item \textbf{La fin de vie est mal prévue} : les cibles sous 70~\% de SoH pèsent 17~\% du score mais font 42~\% de
+    l'erreur, avec un biais de +2,8 à +9,7 points.
+  \item \textbf{Les premières origines coûtent cher} : avec un ou deux check-ups connus, on a 38~\% du poids et 47~\%
+    de l'erreur. La toute première origine (4~\% du poids de A, MAE 5,4) est presque perdue : la condition n'y est pas
+    encore reconnaissable.
+  \item \textbf{L'erreur est concentrée} : 14~\% du poids (erreur de plus de 5 points) font 56~\% de l'erreur. Les
+    20~\% de cellules les plus mal prédites font 43~\% de l'erreur.
+  \item \textbf{Le domaine A fait 81~\% de l'erreur.} B (MAE 3,4) et C (MAE 4,3) sont plus difficiles mais pèsent
+    peu.
+  \item \textbf{Les jumelles portent l'essentiel de l'information} : copier leur trajectoire donne déjà 2,39, et le
+    modèle 2,08 sur les mêmes couples.
+  \item \textbf{Le test sera plus dur que la validation} : environ 28~\% des cellules A du test viendraient de conditions
+    absentes du train. Sur ces conditions, la MAE est de 3,57, contre 2,04 pour les cellules qui ont des jumelles.
+  \item \textbf{Ce qui ne marche pas} : un décalage global (l'erreur médiane vaut déjà $-$0,08), un mélange avec la
+    prédiction des jumelles (2,13 au lieu de 2,08), plus d'arbres.
+\end{enumerate}}
+
+% ============================================================================
+\chapter{La méthode}
+% ============================================================================
+
+\section{Les prédictions hors bloc}
+
+On reprend la validation croisée de \texttt{valider.py}, avec les réglages de la soumission. La seule différence est la
+taille des ensembles : 3 modèles principaux au lieu de 5, et 1 modèle « seul » au lieu de 3. Pour chaque bloc, on garde la
+prédiction de chaque couple de validation, avec ce qu'il faut pour le découper : nombre de check-ups, horizon, SoH à
+l'origine, condition, nombre de jumelles, etc.
+
+Deux découpes, chacune en 5 blocs :
+\begin{itemize}
+  \item \textbf{par cellule} (chapitres 2 à 5) : la cellule de validation est nouvelle, mais sa condition d'essai peut
+    exister dans le train. On retrouve la MAE de la configuration finale : \textbf{2,440} (A 2,26 ; B 3,37 ; C 4,34) ;
+  \item \textbf{par condition} (chapitre~5) : toutes les cellules A d'une même condition sont dans le même bloc. La
+    condition n'a donc jamais été vue, comme pour les conditions absentes du train qui seront dans le test. MAE du
+    domaine A : \textbf{3,57}.
+\end{itemize}
+
+\section{Ce que pèse un couple}
+
+La métrique du serveur moyenne d'abord les erreurs des couples d'une cellule, puis les cellules entre elles. Un couple
+$k$ de la cellule $c$ pèse donc
+\[
+  w_k = \frac{1}{N_{\text{cellules}}} \cdot \frac{1}{n_c},
+  \qquad \sum_k w_k = 1,
+\]
+où $n_c$ est le nombre de couples de la cellule. Deux conséquences guident toute la lecture :
+\begin{itemize}
+  \item \textbf{une cellule courte pèse autant qu'une longue}. Une cellule morte en 60 EFC compte autant qu'une
+    cellule suivie sur 3~000 EFC ;
+  \item \textbf{les origines du début de vie pèsent le plus}. Une origine a pour cibles toutes les lignes qui la
+    suivent : la première origine d'une cellule en a le plus, la dernière presque aucune. Dans une cellule de $N$
+    origines, la première porte environ $2/N$ du poids de la cellule. Les longs horizons et les premiers check-ups
+    dominent donc le score.
+\end{itemize}
+
+\begin{algo}{Décomposer la MAE macro selon une variable}
+\Require couples $k$ avec erreur $e_k = \hat{y}_k - y_k$, poids $w_k$ (somme 1), classe $c(k)$
+\Ensure part du poids, MAE, biais et part de l'erreur de chaque classe
+\ForAll{classe $c$}
+  \State $P_c \gets \sum_{k \in c} w_k$ \Comment{part du poids}
+  \State $C_c \gets \sum_{k \in c} w_k\,|e_k|$ \Comment{contribution}
+  \State $\mathrm{MAE}_c \gets C_c / P_c$, \quad $\mathrm{biais}_c \gets \big(\sum_{k \in c} w_k e_k\big) / P_c$
+\EndFor
+\State \Return $P_c$, $\mathrm{MAE}_c$, $\mathrm{biais}_c$, $C_c / \sum_{c'} C_{c'}$
+\Comment{les $C_c$ s'additionnent en la MAE macro}
+\end{algo}
+
+Les contributions $C_c$ s'additionnent exactement en la MAE macro du serveur. On peut donc dire « cette classe coûte
+1,16 point sur les 2,44 ».
+
+\section{Repérer le genou de chaque cellule}
+
+Pour découper selon le genou, il faut savoir où il est. On l'estime sur la trajectoire \emph{complète} de chaque cellule,
+avec un ajustement en deux droites.
+
+\begin{algo}{Genou d'une cellule (analyse a posteriori)}
+\Require série $(e_i, s_i)$ de la cellule : EFC et \col{soh\_pct}
+\State retirer les points des 10 premiers \% de l'EFC \Comment{chute rapide du début de vie}
+\ForAll{$e_k$ parmi 40 quantiles de l'EFC (de 5 \% à 95 \%)}
+  \State ajuster $s = a - b_1 e - b_2 \max(0, e - e_k)$ par moindres carrés
+\EndFor
+\State garder le $e_k$ de plus petite erreur ; pente avant $p_1 = b_1$, pente après $p_2 = b_1 + b_2$
+\If{$p_2 \geq 1{,}5\,p_1$ \textbf{et} $p_2 - p_1 \geq 0{,}005$ point/EFC}
+  \State \Return genou en $e_k$, au SoH $a - b_1 e_k$
+\Else
+  \State \Return pas de genou
+\EndIf
+\end{algo}
+
+\attention[Une variable interdite au modèle]{%
+Ce genou est calculé sur toute la vie de la cellule, futur compris. Il sert à \emph{analyser} les erreurs, jamais comme
+variable du modèle pour la cellule prédite. En revanche, le genou des \emph{jumelles}, cellules du train dont on connaît
+toute la trajectoire, est une information légitime (chapitre~6).}
+
+Chaque couple reçoit alors une \emph{phase} : « avant $\to$ avant » (cible avant le genou), « avant $\to$ après »
+(dernier check-up connu avant le genou, cible après), « après $\to$ après », ou « pas de genou » pour les cellules sans
+genou détecté.
+
+\section{Deux repères}
+
+\begin{itemize}
+  \item \textbf{La référence en racine} : SoH $= s^\star - r_0\,\varphi\,h$, la partie physique du modèle hybride, sans
+    LightGBM. MAE 6,40.
+  \item \textbf{Les jumelles seules} : SoH $= s^\star - $ chute médiane des jumelles alignées sur le SoH, c'est-à-dire
+    la variable \col{jum\_chute\_soh} utilisée telle quelle. Les jumelles sont prises parmi les cellules d'entraînement
+    du bloc. Ce repère dit ce que le modèle ajoute à la simple copie des cellules de même condition.
+\end{itemize}
+
+% ============================================================================
+\chapter{Vue d'ensemble}
+% ============================================================================
+
+\section{Par domaine}
+
+\begin{center}
+\small
+\input{tables/t_domaines}
+\end{center}
+
+Le domaine A pèse 88~\% du score et fait 81~\% de l'erreur. B et C sont nettement plus difficiles (MAE 3,4 et 4,3),
+mais leurs 16 cellules ne pèsent que 12~\% : passer C de 4,3 à 3,0 ne ferait gagner que 0,06 point. \textbf{Le gain est
+d'abord dans le domaine A}. Sur C, le modèle fait à peine mieux que la référence (4,34 contre 4,71) : avec 6 cellules,
+il n'apprend presque rien de propre à ce domaine.
+
+\section{Par cellule}
+
+\fig{cellules.png}{0.98}{MAE de chaque cellule. À gauche : par domaine ; à droite : selon la durée de vie observée.}
+
+La MAE médiane d'une cellule est de 2,11 ; un dixième des cellules dépasse 4,62. Les 26 cellules les plus mal
+prédites (20~\%) font 43~\% de l'erreur. Les quinze pires :
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{tables/t_pires}
+\end{center}
+
+Trois constats :
+\begin{itemize}
+  \item \textbf{les cellules courtes ne sont pas plus mal prédites}. Les 22 cellules mortes avant 300 EFC ont une MAE
+    de 2,43, comme les autres (2,44). Leur dégradation rapide se lit bien sur leurs jumelles ;
+  \item \textbf{la charge rapide 5C/3 domine la liste} : 7 des 10 pires cellules A ;
+  \item \textbf{l'erreur d'une cellule est surtout systématique}. Le rapport |biais|~/~MAE vaut 0,70 en médiane : quand
+    le modèle se trompe sur une cellule, c'est dans le même sens à presque toutes les origines. La cellule vieillit
+    plus vite ou moins vite que prévu, du début à la fin.
+\end{itemize}
+
+\section{Les grosses erreurs}
+
+L'erreur signée médiane vaut $-$0,08 : la perte L1 vise la médiane et l'atteint. Mais la distribution est asymétrique :
+10~\% des couples ont une erreur sous $-$3,2 points, et 10~\% au-dessus de +4,3. Les grosses erreurs sont surtout
+optimistes. Et elles font l'essentiel du score :
+
+\begin{center}
+\small
+\begin{tabular}{l r r}
+  \toprule
+  couples dont l'erreur dépasse & part du poids & part de l'erreur \\
+  \midrule
+  2 points & 34~\% & 82~\% \\
+  5 points & 14~\% & 56~\% \\
+  10 points & 4,5~\% & 30~\% \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Gagner, c'est donc réduire les \emph{grosses} erreurs, pas affiner les petites. Les chapitres suivants montrent où elles
+sont.
+
+% ============================================================================
+\chapter{Horizon et check-ups connus}
+% ============================================================================
+
+\section{Par horizon}
+
+\fig{horizon.png}{0.98}{À gauche : MAE par horizon (EFC entre l'origine et la cible). À droite : part du poids et part
+de l'erreur.}
+
+\begin{center}
+\small
+\input{tables/t_horizon}
+\end{center}
+
+L'erreur monte de 1,1 point à moins de 25 EFC jusqu'à 2,5 vers 50--100 EFC, puis \textbf{plafonne} autour de 2,7--2,9.
+La référence, elle, s'effondre au-delà de 800 EFC (9,6) : ce sont les jumelles qui tiennent les longs horizons.
+L'horizon moyen pondéré est de 381 EFC. Les horizons de plus de 200 EFC portent 53~\% du poids et 61~\% de l'erreur.
+
+Sans jumelles, l'erreur grimpe avec l'horizon : jusqu'à 6 points pour C, et 5 points vers 200--400 EFC pour B.
+
+\section{Par nombre de check-ups connus}
+
+\fig{nombre_cu.png}{0.98}{MAE selon le nombre de check-ups connus à l'origine.}
+
+\begin{center}
+\small
+\input{tables/t_nombre_cu}
+\end{center}
+
+C'est la découpe la plus nette. Avec un seul check-up (celui du début de vie), la MAE est de 3,3 ; elle descend
+régulièrement jusqu'à 1,0 au-delà de 20 check-ups. \textbf{Les origines à 1 ou 2 check-ups portent 38~\% du poids et
+47~\% de l'erreur} : c'est là que le modèle sait le moins de choses sur la cellule elle-même.
+
+Le biais est le plus fort à 3 et 4--5 check-ups (+0,9 et +0,7). Hypothèse \hyp : c'est le moment où la pente de
+référence $r_0$ passe de la pente de population à la pente propre de la cellule, mesurée sur des check-ups encore
+proches du début de vie, où la perte ralentit.
+
+\section{Croisement : check-ups et horizon}
+
+\fig{carte_cu_horizon.png}{0.98}{À gauche : MAE par nombre de check-ups et par horizon. À droite : part de l'erreur
+totale de chaque case (la somme vaut 100~\%).}
+
+Le bloc en haut à droite concentre l'erreur : \textbf{1 ou 2 check-ups connus et horizon d'au moins 50 EFC, soit 27~\%
+du poids et 41~\% de l'erreur} (MAE 3,7). C'est la prévision de toute la vie d'une cellule à partir de son seul début.
+
+\section{La toute première origine}
+
+La première origine d'une cellule A est à environ 2 EFC. Elle ne voit que le check-up initial et 0 ou 1 ligne de cyclage
+normal. La condition d'essai reconnue à ce moment diffère presque toujours de celle reconnue sur toute la série : le
+modèle prend alors les jumelles d'une autre condition. Ces couples pèsent \textbf{4,4~\% du domaine A, avec une MAE de
+5,4, soit 10,5~\% de l'erreur de A}.
+
+Ce n'est pas qu'un problème de mauvaises jumelles : le modèle « seul », sans jumelles, n'y fait pas mieux (5,2). À
+2 EFC, rien ne dit encore si la cellule est une charge rapide à 0~°C ou une charge lente à 25~°C. Cette erreur est
+presque irréductible ; on peut au mieux éviter les jumelles fausses (chapitre~6).
+
+% ============================================================================
+\chapter{Niveau de SoH et genou}
+% ============================================================================
+
+\section{Par niveau de SoH}
+
+\fig{niveau_soh.png}{0.98}{MAE et biais selon le SoH du dernier check-up connu (à gauche) et selon le SoH vrai à la
+cible (à droite). Zone colorée : la moitié centrale des SoH au genou.}
+
+\begin{center}
+\small
+\input{tables/t_soh_cible}
+\end{center}
+
+Selon le SoH \emph{à l'origine}, l'erreur décroît de 3,3 (cellule neuve, au-dessus de 95~\%) à 1,7 (80--85~\%) : c'est
+encore l'effet du nombre de check-ups. Selon le SoH \emph{à la cible}, le tableau est frappant. L'erreur est faible et
+légèrement pessimiste jusqu'à 75~\% (MAE 1,4 à 1,8 ; biais $-$0,2 à $-$1,1), puis elle explose : \textbf{les cibles sous
+70~\% pèsent 17~\% du score et font 42~\% de l'erreur}, avec un biais de +2,8 (60--70~\%) et +9,7 (sous 60~\%). Le
+modèle ne prévoit pas jusqu'où les cellules descendent.
+
+\section{Avant et après le genou}
+
+On détecte un genou dans 86 cellules sur 131 : 80 sur 115 en A, 1 sur 10 en B, 5 sur 6 en C. Le genou survient à un SoH
+médian de 76~\% (la moitié des genoux entre 71 et 83~\%) et vers 82~\% de la durée de vie observée.
+
+\fig{genou.png}{0.98}{À gauche : MAE selon la position de l'origine (dernier check-up connu) et de la cible par rapport
+au genou. À droite : biais par horizon pour chaque phase.}
+
+\begin{center}
+\small
+\input{tables/t_genou}
+\end{center}
+
+\enonce{Constat}{La moitié de l'erreur}{%
+Les couples qui \textbf{traversent le genou} (origine avant, cible après) pèsent 23~\% du score et font \textbf{48~\%
+de l'erreur}, avec une MAE de 5,1. Leur erreur médiane est de +2,2 points et un dixième dépasse +11 points. Ce n'est
+pas une queue de distribution, c'est un décalage d'ensemble : le modèle voit venir le genou trop tard.}
+
+Le modèle « couvre » son incertitude : avant le genou, il est légèrement pessimiste ($-$0,7), comme s'il anticipait un
+peu de genou partout ; après, il est très optimiste (+3,2). Avec la perte L1, c'est le comportement attendu quand on
+ne sait pas \emph{quand} le genou arrive : on prédit une courbe médiane, entre les deux. Sur la droite de la figure, le
+biais des couples qui traversent le genou monte avec l'horizon, de +0,7 à moins de 25 EFC jusqu'à +4,7 vers 400--800 EFC.
+
+Ce n'est pas qu'un problème de premières origines. Le croisement avec le nombre de check-ups montre que l'erreur des
+couples qui traversent le genou est répartie de 1 à 9 check-ups :
+
+\begin{center}
+\small
+\input{tables/t_phase_cu}
+\end{center}
+\legende{Part de l'erreur totale (\%) par nombre de check-ups connus et par phase.}
+
+\section{Le genou des jumelles}
+
+Deux mesures disent si le genou peut être anticipé.
+
+\textbf{Le genou est très reproductible à condition égale.} Sur les 28 conditions où au moins deux cellules ont un genou,
+l'écart-type intra-condition du SoH au genou est de \textbf{1,6 point}, contre 6,1 entre toutes les cellules. Pour
+l'EFC du genou, l'écart-type de son logarithme est de 0,17 (soit environ 18~\% d'écart), contre 1,13 au total. Le niveau
+de SoH où survient le genou est donc presque une propriété de la condition. Seule réserve : dans 10 des 41 conditions à
+plusieurs cellules, une jumelle a un genou détecté et l'autre non, souvent parce que sa série s'arrête plus tôt.
+
+\textbf{Les jumelles annoncent mieux le genou que le modèle, mais de façon bruitée.} Comparaison sur les couples des
+cellules qui ont des jumelles (72~\% du poids) :
+
+\begin{center}
+\small
+\begin{tabular}{l r r r r}
+  \toprule
+  phase & \multicolumn{2}{c}{modèle final} & \multicolumn{2}{c}{jumelles seules} \\
+  & MAE & biais & MAE & biais \\
+  \midrule
+  toutes & 2,08 & +0,32 & 2,39 & +0,15 \\
+  avant $\to$ avant & 1,26 & $-$0,63 & 1,40 & $-$0,54 \\
+  avant $\to$ après & 4,48 & +2,49 & 5,35 & +1,24 \\
+  pas de genou & 1,32 & $-$0,10 & 1,46 & +0,16 \\
+  cible au-delà de la fin des jumelles & 4,53 & +0,15 & 6,23 & $-$3,29 \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Sur les couples qui traversent le genou, les jumelles sont deux fois moins biaisées que le modèle (+1,2 contre +2,5)
+mais plus dispersées. Le modèle lisse : il prend la chute médiane des jumelles comme une variable parmi d'autres et
+ne voit pas le genou comme un \emph{événement} à venir. D'où la piste~1 du chapitre~6.
+
+Deux autres enseignements :
+\begin{itemize}
+  \item \textbf{copier les jumelles fait déjà presque tout} : 2,39, contre 2,08 pour le modèle et 7,04 pour la
+    référence. Le modèle ajoute 13~\% ; un mélange à parts égales des deux n'apporte rien (2,13) ;
+  \item \textbf{au-delà de la fin des jumelles}, quand la cible dépasse la trajectoire connue de la jumelle, son
+    prolongement linéaire est trop pessimiste ($-$3,3). Le modèle corrige bien (biais +0,15), mais l'erreur reste
+    forte (4,5).
+\end{itemize}
+
+\section{Après le dernier check-up}
+
+Dans 59 cellules (43 de A, toutes celles de B et C), la série continue après le dernier check-up, et le SoH y chute plus
+vite. En A, la pente après le dernier check-up vaut en médiane 1,7 fois celle d'avant. Ces cibles pèsent 18~\% du score
+et font 23~\% de l'erreur (MAE 3,2, biais +1,2). C'est en grande partie le même phénomène que le genou, vu autrement.
+Pour C, c'est même l'essentiel : MAE 8,6 et biais +3,3 sur ces cibles. Le genou de C tombe après le dernier check-up.
+
+\section{Quatre cellules}
+
+\fig{exemples.png}{0.98}{Trajectoire vraie (noir) et prédictions depuis quatre origines (orange, du clair au foncé). Le
+point marque le dernier check-up connu, le trait vertical l'EFC de l'origine.}
+
+La cellule typique (en haut à gauche) est bien suivie jusqu'au genou, puis la chute réelle passe sous les prédictions.
+La cellule à genou marqué (en haut à droite, 40~°C, 5C/3, sans jumelle) montre le cas d'école : toutes les prédictions
+filent droit, la cellule plonge de 82 à 48~\% en 170 EFC. Depuis la première origine, le modèle prévoit même une chute
+rapide puis un plateau, faute de connaître la condition. La cellule courte (en bas à gauche) vieillit plus vite que sa
+jumelle, et le modèle reste trop optimiste. La cellule C (en bas à droite) montre l'inverse : le modèle prévoit des
+chutes brutales qui n'arrivent pas, sans doute appris sur le genou tardif des autres cellules C \hyp.
+
+% ============================================================================
+\chapter{Conditions d'essai}
+% ============================================================================
+
+\section{Conditions vues à l'entraînement}
+
+Dans la découpe par cellule, presque toutes les cellules A ont des jumelles. Par critère (parts relatives au
+domaine A) :
+
+\begin{center}
+\small
+\begin{tabular}{l l r r r}
+  \toprule
+  critère & classe & part du poids (A) & MAE modèle & part de l'erreur (A) \\
+  \midrule
+  courant de charge & C/3 & 51~\% & 1,67 & 38~\% \\
+   & 1C & 21~\% & 2,47 & 23~\% \\
+   & 5C/3 & 28~\% & 3,20 & 39~\% \\
+  \midrule
+  famille & cyclage & 86~\% & 2,34 & 89~\% \\
+   & WLTP & 10~\% & 1,39 & 6~\% \\
+   & autoroute & 3,5~\% & 2,96 & 5~\% \\
+  \midrule
+  bain & 0 / 10 / 25 / 40~°C & 24 / 29 / 26 / 22~\% & 2,24 / 2,30 / 2,30 / 2,18 & \\
+  fenêtre de SoC & 0--100 / 10--100 / 10--90 & 32 / 32 / 36~\% & 2,16 / 2,41 / 2,22 & \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Seul le courant de charge discrimine vraiment : la charge rapide (5C/3) a une MAE presque double de la charge lente
+(3,2 contre 1,7). La température du bain et la fenêtre de SoC ne changent presque rien : leurs effets sont bien
+appris, via les jumelles.
+
+\fig{conditions_cellule.png}{0.9}{MAE par condition et par température du bain, découpe par cellule. Entre
+parenthèses : le nombre de cellules.}
+
+\section{Nombre de jumelles}
+
+\begin{center}
+\small
+\input{tables/t_jumelles}
+\end{center}
+\legende{Domaine A, découpe par cellule, selon le nombre de jumelles disponibles à l'origine.}
+
+Une jumelle suffit : la MAE est la même avec une ou deux (2,05 et 2,02). Sans jumelle, c'est le modèle « seul » qui
+prédit : MAE 3,08, sur 18~\% du poids de A (25~\% de son erreur). Le modèle principal y ferait 3,40 : l'aiguillage
+gagne 0,3 point sur ces cellules. La ligne « 3 et plus » correspond aux premières origines, dont la condition est mal
+reconnue (chapitre~3).
+
+\section{Conditions jamais vues}
+
+Dans la découpe par condition, la condition de la cellule n'a jamais été vue : le modèle « seul » prédit 97~\% du poids
+de A. MAE \textbf{3,57}, contre 2,26 dans la découpe par cellule ; en médiane, une cellule perd 1,0 point.
+
+\begin{center}
+\small
+\input{tables/t_condition_split}
+\end{center}
+
+\fig{conditions_absentes.png}{0.9}{MAE par condition, découpe par condition : chaque condition est prédite sans
+aucune cellule de même condition à l'entraînement.}
+
+Deux biais ressortent :
+\begin{itemize}
+  \item \textbf{la charge rapide} : MAE 5,0 et biais +3,0. Sans jumelle, le modèle ne prévoit pas la mort rapide par
+    dépôt de lithium ;
+  \item \textbf{le froid} : biais +1,9 à 0~°C et +2,1 à 10~°C, contre +0,4 et +0,2 à 25 et 40~°C. Le vieillissement à
+    froid, lié au même dépôt de lithium, est sous-estimé.
+\end{itemize}
+Les profils WLTP se prédisent bien même sans jumelle (2,16). L'autoroute non (5,9), mais les quatre cellules
+d'autoroute du train sont à 0 et 10~°C.
+
+\section{Ce que cela dit du test}
+
+D'après la base de connaissances (hypothèse K-06 \hyp), le test contiendrait 65 cellules A : 47 avec au moins une
+jumelle dans le train et 18 issues de six conditions absentes du train. Cinq de ces six conditions sont des profils
+(WLTP ou autoroute) à 25 ou 40~°C ; la sixième est un cyclage +1C/$-$1C 10--100~\% à 0~°C.
+
+Avec 2,04 pour les cellules à jumelles et 3,57 pour les conditions absentes, la MAE attendue sur A serait d'environ
+$0{,}72 \times 2{,}04 + 0{,}28 \times 3{,}57 \approx$ \textbf{2,47} au lieu de 2,26. \textbf{Les conditions absentes
+feraient alors 40~\% de l'erreur du domaine A sur le test}, contre 25~\% en validation. Ce chiffre est pessimiste :
+les profils chauds ressemblent plutôt aux WLTP (2,16) qu'aux charges rapides à froid. Mais le cyclage 1C à 0~°C combine une
+charge assez rapide et le froid, les deux situations où le modèle « seul » est trop optimiste.
+
+\attention[Validation et test ne se ressemblent pas]{%
+La découpe par cellule sous-pondère les conditions absentes (18~\% du poids de A au lieu d'environ 28~\%). Une amélioration
+du modèle « seul » vaut donc plus sur le test que ce que montre la validation croisée. Il faut la juger sur la découpe
+par condition.}
+
+% ============================================================================
+\chapter{Pistes d'amélioration}
+% ============================================================================
+
+Les pistes sont classées par gain attendu, compte tenu du temps restant. Les gains sont des ordres de grandeur \hyp,
+à confirmer en validation croisée. On garde la règle des expériences précédentes : une piste n'entre dans la
+soumission que si elle gagne en validation (découpe par cellule, et découpe par condition pour le modèle « seul »).
+
+\section{Piste 1 · Donner au modèle le genou des jumelles}
+
+\textbf{Cible} : les couples qui traversent le genou, 48~\% de l'erreur, dont les deux tiers chez des cellules qui ont
+des jumelles. \textbf{Gain attendu} : 0,05 à 0,15 point. \textbf{Coût} : environ deux heures.
+
+Le genou d'une jumelle est connu (cellule du train, trajectoire complète) et très reproductible à condition égale
+(écart-type de 1,6 point sur le SoH au genou). Les variables actuelles le noient dans une chute médiane. On le donne
+explicitement :
+
+\begin{algo}{Variables de genou des jumelles}
+\Require bibliothèque des jumelles ; origine $(s^\star, e^\star)$ ; cible $e_t$
+\State \textbf{hors ligne}, pour chaque cellule du train : genou $(E_k, S_k)$ et pente après le genou $p_k$
+  \Comment{algorithme 1.2, stocké dans \texttt{jumeaux.npz}}
+\State $S_g \gets$ médiane des $S_k$ des jumelles \Comment{SoH au genou attendu}
+\State \col{jum\_ecart\_genou} $\gets s^\star - S_g$ \Comment{reste-t-il beaucoup avant le genou ?}
+\State \col{jum\_pente\_genou} $\gets$ médiane des $p_k$
+\State $e_j \gets$ EFC où la jumelle passe par $s^\star$ \Comment{alignement sur le SoH, déjà calculé}
+\State \col{jum\_horizon\_genou} $\gets (E_k - e_j) - h$ \Comment{$< 0$ : la cible est après le genou}
+\State sans genou chez les jumelles : variables manquantes (LightGBM sait les traiter)
+\end{algo}
+
+Variante : une loi de chute « en deux temps » comme nouvelle référence, $s^\star - $ loi en racine jusqu'au genou
+attendu, puis pente $p_k$. Le modèle apprendrait l'écart à cette référence. C'est plus risqué ; à tenter seulement si les
+variables seules ne suffisent pas.
+
+\textbf{Mesure du succès} : dans la découpe par cellule, le biais de la classe « avant $\to$ après » doit baisser
+(+3,2 aujourd'hui) sans que la classe « avant $\to$ avant » ne se dégrade.
+
+\section{Piste 2 · Renforcer le modèle « seul » pour les conditions absentes}
+
+\textbf{Cible} : environ 28~\% des cellules A du test si l'hypothèse K-06 est juste (MAE 3,57 contre 2,04). \textbf{Gain
+attendu sur le test} : environ 0,03 point de MAE A par dixième gagné sur la découpe par condition. \textbf{Coût} :
+réglages rapides (15 minutes par essai), idées plus longues.
+
+Toujours juger sur la découpe par condition. Par ordre de coût :
+\begin{enumerate}
+  \item \textbf{réglages} : nombre d'arbres, régularisation, retrait des variables qui identifient une cellule plutôt
+    qu'un mécanisme ;
+  \item \textbf{contraintes de monotonie} sur les variables physiques dont le sens est sûr (indice de dépôt de lithium :
+    plus il est grand, plus la chute est forte ; option \texttt{monotone\_constraints} de LightGBM). Le biais de +3,0
+    sur la charge rapide sans jumelle vient de là ;
+  \item \textbf{genou de population} : un petit modèle, appris sur le train, qui prédit le SoH et l'EFC du genou à partir
+    des variables de condition (température, courants, fenêtre de SoC), utilisé comme variable du modèle « seul ». Il
+    doit être appris hors bloc pour ne pas fuiter ;
+  \item \textbf{voisines pour le seul modèle « seul »} : les conditions voisines ont échoué dans le modèle principal
+    (2,70 au lieu de 2,56). Pour les conditions absentes, la question est différente : à tester sur la découpe par
+    condition uniquement.
+\end{enumerate}
+
+\section{Piste 3 · Ne pas prendre de jumelles trop tôt}
+
+\textbf{Cible} : les premières origines, où la condition reconnue est fausse (4,4~\% du poids de A, MAE 5,4).
+\textbf{Gain attendu} : faible, 0,01 à 0,03. \textbf{Coût} : une heure.
+
+Le modèle « seul » ne fait pas mieux sur ces origines (5,2), donc le gain est limité. Mais une jumelle fausse peut aussi
+nuire après la première origine. Exiger un minimum de lignes de cyclage normal (par exemple 3) avant de reconnaître la
+condition, sinon pas de jumelles. On peut aussi reconnaître une condition \emph{partielle} : la température du bain
+seule, lisible dès les premières lignes, donnerait des jumelles plus larges.
+
+\section{Piste 4 · Domaines B et C}
+
+\textbf{Cible} : 19~\% de l'erreur pour 12~\% du poids. \textbf{Gain attendu} : faible et incertain. \textbf{Coût} :
+élevé.
+
+Avec 10 et 6 cellules, le modèle n'apprend presque rien de propre à B et C (sur C, 4,34 contre 4,71 pour la référence).
+Le genou de C tombe après le dernier check-up (biais +3,3 sur ces cibles). Le modèle « seul » pour B et C a déjà été
+essayé sans succès (2,52 au lieu de 2,47). À ne reprendre que si les pistes 1 et 2 sont faites.
+
+\section{Ce qu'il ne faut pas faire}
+
+\begin{itemize}
+  \item \textbf{décaler les prédictions} : l'erreur médiane vaut $-$0,08, la perte L1 est déjà centrée. Le biais
+    positif vient des grosses erreurs du genou, pas d'un décalage global ;
+  \item \textbf{mélanger le modèle et les jumelles} : 2,13 au lieu de 2,08 ;
+  \item \textbf{ajouter des arbres} : le score plafonne entre 300 et 400 arbres (2,453 puis 2,440) ;
+  \item \textbf{chercher sur la température ou la fenêtre de SoC} : à condition vue, leur erreur est déjà homogène.
+\end{itemize}
+
+\section{Un plan pour le week-end}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{l p{11.5cm}}
+  \toprule
+  \textsc{quand} & \textsc{quoi} \\
+  \midrule
+  samedi matin & piste 1 : genou des jumelles dans \texttt{jumeaux.npz} et dans les variables, puis validation par cellule \\
+  samedi après-midi & piste 2 : réglages et contraintes de monotonie du modèle « seul », jugés sur la découpe par
+    condition ; piste 3 si le temps le permet \\
+  samedi 20 h & première soumission : la meilleure configuration validée, après le test de bout en bout avec
+    l'évaluateur officiel \\
+  dimanche 9 h & soumission finale, sans nouveauté non validée \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\prolongement[Un risque que l'analyse ne mesure pas]{%
+La base de connaissances signale que le test pourrait contenir les 48 cellules de vieillissement calendaire de
+l'expérience (moins de 0,5 EFC par jour), absentes du train. Aucune validation ne peut mesurer l'erreur sur ces cellules.
+Avant la soumission finale, il faut au moins vérifier que le modèle donne des prédictions raisonnables pour une cellule
+qui cycle très peu : SoH presque constant, sans chute absurde.}
+
+\end{document}

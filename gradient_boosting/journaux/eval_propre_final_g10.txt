@@ -1,0 +1,4 @@
+Résultats dans /Users/leperegabin/Desktop/ia_pau/gradient_boosting/journaux/eval_propre_final_g10/run_rhgkw5et
+final_g10 | évaluation
+final_g10 | ok
+Classement dans /Users/leperegabin/Desktop/ia_pau/gradient_boosting/journaux/eval_propre_final_g10/run_rhgkw5et/classement.csv

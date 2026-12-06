@@ -1,0 +1,12 @@
+131 cellules d'entraînement
+reseau : réseau 1/4, 388030 couples, 44 s
+reseau : réseau 2/4, 388030 couples, 87 s
+reseau : réseau 3/4, 388030 couples, 139 s
+reseau : réseau 4/4, 388030 couples, 189 s
+reseau : écart numpy / torch = 7.56e-06
+reseau_seul : réseau 1/4, 388030 couples, 237 s
+reseau_seul : réseau 2/4, 388030 couples, 280 s
+reseau_seul : réseau 3/4, 388030 couples, 320 s
+reseau_seul : réseau 4/4, 388030 couples, 359 s
+reseau_seul : écart numpy / torch = 8.73e-06
+soumission candidate écrite dans /Users/leperegabin/Desktop/ia_pau/gradient_boosting/ameliorations/soumission_mlp

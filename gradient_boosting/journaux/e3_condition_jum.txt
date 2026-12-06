@@ -1,0 +1,28 @@
+Traceback (most recent call last):
+  File "/Users/leperegabin/Desktop/ia_pau/gradient_boosting/valider.py", line 155, in <module>
+    main()
+  File "/Users/leperegabin/Desktop/ia_pau/gradient_boosting/valider.py", line 89, in main
+    cellules, blocs = blocs_validation(O, args.decoupe)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/leperegabin/Desktop/ia_pau/gradient_boosting/valider.py", line 40, in blocs_validation
+    cle = fin[CONDITION].astype(str).agg("|".join, axis=1)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/leperegabin/.cache/uv/archive-v0/aLu87waLUHyzs6Cc/lib/python3.12/site-packages/pandas/core/frame.py", line 15015, in aggregate
+    result = op.agg()
+             ^^^^^^^^
+  File "/Users/leperegabin/.cache/uv/archive-v0/aLu87waLUHyzs6Cc/lib/python3.12/site-packages/pandas/core/apply.py", line 1127, in agg
+    result = self.obj.apply(self.func, axis, args=self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/leperegabin/.cache/uv/archive-v0/aLu87waLUHyzs6Cc/lib/python3.12/site-packages/pandas/core/frame.py", line 15427, in apply
+    return op.apply().__finalize__(self, method="apply")
+           ^^^^^^^^^^
+  File "/Users/leperegabin/.cache/uv/archive-v0/aLu87waLUHyzs6Cc/lib/python3.12/site-packages/pandas/core/apply.py", line 1106, in apply
+    return self.apply_standard()
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/leperegabin/.cache/uv/archive-v0/aLu87waLUHyzs6Cc/lib/python3.12/site-packages/pandas/core/apply.py", line 1334, in apply_standard
+    results, res_index = self.apply_series_generator()
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/leperegabin/.cache/uv/archive-v0/aLu87waLUHyzs6Cc/lib/python3.12/site-packages/pandas/core/apply.py", line 1350, in apply_series_generator
+    results[i] = self.func(v, *self.args, **self.kwargs)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: sequence item 2: expected str instance, float found

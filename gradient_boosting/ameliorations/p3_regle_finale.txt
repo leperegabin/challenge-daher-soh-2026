@@ -1,0 +1,15 @@
+== validation par cellule, graine 0
+                                      toutes      A      B      C  A avec  A sans  écart  mieux  pire
+essai                                                                                                
+référence LightGBM                     2.430  2.250  3.355  4.342   2.053   3.082    NaN    NaN   NaN
+jumelles 0.3 / sans 0.3 / autres 0.2   2.331  2.144  3.296  4.311   1.999   2.757 -0.099   81.0  48.0
+== validation par cellule, graine 1
+                                      toutes      A      B      C  A avec  A sans  écart  mieux  pire
+essai                                                                                                
+référence LightGBM                     2.500  2.286  3.539  4.854   2.090   3.115    NaN    NaN   NaN
+jumelles 0.3 / sans 0.3 / autres 0.2   2.373  2.159  3.471  4.639   2.017   2.760 -0.127   77.0  52.0
+== validation par condition, graine 0
+                                      toutes      A      B      C  A avec  A sans  écart  mieux  pire
+essai                                                                                                
+référence LightGBM                     3.575  3.548  4.090  3.234     NaN   3.548    NaN    NaN   NaN
+jumelles 0.3 / sans 0.3 / autres 0.2   3.382  3.341  3.871  3.361     NaN   3.341 -0.193   93.0  37.0

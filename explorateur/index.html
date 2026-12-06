@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explorateur de prévisions · Challenge Daher 2026</title>
+<meta name="robots" content="noindex">
+<script>
+  /* même mode que le relevé (mémorisé dans le navigateur) */
+  (function () {
+    var m = localStorage.getItem("mode") ||
+      (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+    document.documentElement.dataset.mode = m;
+    document.documentElement.classList.add("js");
+  })();
+</script>
+<link rel="stylesheet" href="releve/polices.css">
+<link rel="stylesheet" href="releve/style.css">
+<link rel="stylesheet" href="explorateur.css">
+</head>
+<body>
+
+<div class="barre-app">
+  <span class="marque">Data Challenge IA Pau 2026</span>
+  <span class="titre-app">Explorateur de prévisions</span>
+  <div class="mode" role="group" aria-label="Mode d'affichage">
+    <button type="button" data-mode="dark" aria-pressed="false">nuit</button>
+    <button type="button" data-mode="light" aria-pressed="false">papier</button>
+  </div>
+</div>
+
+<header class="hero tete-app">
+  <div class="org">Data Challenge IA Pau 2026 · sujet Daher</div>
+  <h1>Explorer les <em>prévisions</em>, cellule par cellule</h1>
+  <p class="sub">Choisissez une cellule, puis un instant de sa vie&nbsp;: la page montre ce que le modèle savait,
+    ce qu'il a prédit, pourquoi, avec quelle fiabilité, et ce qui s'est réellement passé.</p>
+  <ul class="chips" id="chips"></ul>
+</header>
+
+<main class="app">
+  <aside class="choix" aria-label="Choix de la cellule">
+    <div class="tete-l">Cellules<span id="n-cellules"></span></div>
+    <div class="filtres" role="group" aria-label="Filtrer les cellules">
+      <button type="button" data-filtre="tout" aria-pressed="true">toutes</button>
+      <button type="button" data-filtre="A avec jumelles" aria-pressed="false">A avec jumelles</button>
+      <button type="button" data-filtre="A sans jumelle" aria-pressed="false">A sans jumelle</button>
+      <button type="button" data-filtre="B et C" aria-pressed="false">B et C</button>
+    </div>
+    <ol class="liste-cellules" id="liste"></ol>
+    <div class="pied-liste">MAE de la cellule sur tout le protocole du serveur</div>
+  </aside>
+
+  <section class="atelier" aria-live="polite">
+    <div class="entete-cellule" id="entete"></div>
+
+    <div class="commandes">
+      <button type="button" class="bouton" id="lecture" aria-pressed="false">▶ rejouer la vie</button>
+      <button type="button" class="bouton carre" id="prec" aria-label="Origine précédente">←</button>
+      <input type="range" id="origine" min="0" max="0" value="0" aria-label="Origine de la prévision">
+      <button type="button" class="bouton carre" id="suiv" aria-label="Origine suivante">→</button>
+      <output id="origine-txt" for="origine"></output>
+    </div>
+
+    <div class="options">
+      <label><input type="checkbox" id="opt-verite" checked> révéler le SoH réel</label>
+      <label><input type="checkbox" id="opt-bande" checked> bande de fiabilité à 80&nbsp;%</label>
+      <label><input type="checkbox" id="opt-ref" checked> référence physique</label>
+      <label><input type="checkbox" id="opt-jum" checked> jumelles alignées</label>
+      <label class="seuil">fin de vie à <input type="number" id="seuil" value="80" min="50" max="99" step="1"> %</label>
+    </div>
+
+    <figure class="graphe">
+      <svg id="svg" role="img" aria-label="Prévision du SoH"></svg>
+      <div class="bulle" id="bulle" hidden></div>
+      <figcaption class="legende" id="legende"></figcaption>
+    </figure>
+
+    <div class="bande-origines">
+      <div class="t">Erreur de chaque origine&nbsp;: barre = modèle, trait = référence physique seule · cliquer pour s'y placer</div>
+      <svg id="svg-origines" role="img" aria-label="Erreur moyenne par origine"></svg>
+    </div>
+
+    <div class="panneaux">
+      <article class="panneau" id="p-decomp"></article>
+      <article class="panneau" id="p-pourquoi"></article>
+      <article class="panneau" id="p-fiab"></article>
+    </div>
+
+    <details class="valeurs">
+      <summary>Toutes les valeurs de cette origine</summary>
+      <div class="tblwrap"><table class="tbl" id="table"></table></div>
+    </details>
+  </section>
+</main>
+
+<section class="methode">
+  <div class="note" style="--ac:var(--cuivre)">
+    <span class="t">Comment ces prévisions ont été produites</span>
+    <p id="methode-1"></p>
+    <p>Pour chaque cellule, on rejoue le protocole du serveur&nbsp;: une origine toutes les 8&nbsp;lignes, des cibles toutes
+      les 8&nbsp;lignes après l'origine. Le modèle ne reçoit que l'historique jusqu'à l'origine&nbsp;; le SoH réel entre deux
+      check-ups, tracé en clair, ne lui est jamais donné. Les scores utilisent toutes les cibles&nbsp;; le tracé en garde au
+      plus 28 par origine.</p>
+    <p id="methode-3"></p>
+  </div>
+</section>
+
+<footer class="pied">
+  <div class="fin">Fin de l'exploration. <em>Merci.</em></div>
+  <div><b>Data Challenge IA Pau 2026 · sujet Daher</b><br>LEPERE Gabin · SOULABAIL Romain · COTTE-GRUBIS Clément<br>contact&nbsp;: gabinlepere5@gmail.com</div>
+  <div><b>Modèle hybride</b><br>référence physique, jumelles, LightGBM + réseau</div>
+  <div><b>Document local</b><br>les valeurs viennent des données du challenge&nbsp;: ne pas diffuser</div>
+</footer>
+
+<script src="donnees.js"></script>
+<script src="explorateur.js"></script>
+</body>
+</html>

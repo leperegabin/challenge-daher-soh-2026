@@ -1,0 +1,12 @@
+{
+  "mae_macro_cell_pts": 2.6905971786864913,
+  "mae_by_domain_pts": {
+    "domain_b346a28175ee4f3c": 2.7056774997974467,
+    "domain_d18bae7879e18ee9": 3.1230018907008557,
+    "domain_e3047dfb4ba7ddb3": 2.3009711299033295
+  },
+  "inference_seconds": 233.54728132509626,
+  "n_origins": 4128,
+  "n_pairs": 546948,
+  "n_cells": 26
+}

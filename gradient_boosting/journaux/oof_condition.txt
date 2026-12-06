@@ -1,0 +1,24 @@
+bloc 0 : 318748 couples d'entraînement, 247432 de validation, 117 s
+bloc 1 : 311306 couples d'entraînement, 288405 de validation, 234 s
+bloc 2 : 299525 couples d'entraînement, 303783 de validation, 349 s
+bloc 3 : 318874 couples d'entraînement, 250503 de validation, 480 s
+bloc 4 : 303667 couples d'entraînement, 328058 de validation, 602 s
+
+Découpe : condition ; paramètres : {"num_leaves": 63, "min_data_in_leaf": 300, "num_threads": 3}
+                 macro  3.0Ah  5.0Ah  2.5Ah
+methode                                    
+ref_lineaire     9.260  9.615  5.580  7.383
+ref_racine       6.416  6.619  4.626  5.164
+residu@100       4.934  5.092  3.446  4.012
+residu@200       4.703  4.829  3.365  4.057
+residu@300       4.674  4.798  3.299  4.067
+residu@400       4.678  4.803  3.234  4.097
+residu_seul@100  4.110  4.105  4.047  4.200
+residu_aig@100   4.071  4.109  3.446  4.012
+residu_seul@200  3.703  3.662  4.085  3.956
+residu_aig@200   3.691  3.677  3.365  4.057
+residu_seul@300  3.609  3.556  4.041  3.954
+residu_aig@300   3.605  3.580  3.299  4.067
+residu_seul@400  3.601  3.543  4.042  4.011
+residu_aig@400   3.597  3.573  3.234  4.097
+prédictions hors bloc écrites dans cache/oof_condition.parquet

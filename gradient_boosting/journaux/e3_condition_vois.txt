@@ -1,0 +1,42 @@
+bloc 0 : 318748 couples d'entraînement, 247432 de validation, 62 s
+bloc 1 : 311306 couples d'entraînement, 288405 de validation, 130 s
+bloc 2 : 299525 couples d'entraînement, 303783 de validation, 197 s
+bloc 3 : 318874 couples d'entraînement, 250503 de validation, 260 s
+bloc 4 : 303667 couples d'entraînement, 328058 de validation, 319 s
+
+Découpe : condition ; paramètres : {"num_leaves": 63, "min_data_in_leaf": 300, "num_threads": 3}
+              macro  3.0Ah  5.0Ah  2.5Ah
+methode                                 
+ref_lineaire  9.260  9.615  5.580  7.383
+ref_racine    6.416  6.619  4.626  5.164
+residu@100    4.873  5.013  3.504  4.085
+residu@200    4.623  4.728  3.497  4.093
+residu@300    4.586  4.681  3.492  4.147
+residu@500    4.609  4.702  3.415  4.253
+
+Importance (gain, dernier bloc) :
+jum_ratio_soh        0.125
+jum_ratio_efc        0.122
+jum_chute_soh        0.048
+chute_ref            0.043
+s_ref                0.038
+jum_chute_efc        0.034
+s_premier            0.030
+indice_depot         0.024
+jum_ratio_echelle    0.023
+h                    0.019
+vois_ratio_soh       0.019
+h_jours              0.018
+vois_chute_soh       0.017
+jum_log_kappa        0.017
+vois_ratio_efc       0.017
+jum_chute_echelle    0.017
+v_sd                 0.017
+t_bain               0.016
+s_star               0.016
+vois_chute_efc       0.016
+i_haut_C             0.015
+soc_moy              0.015
+phi                  0.014
+pente_2              0.013
+e_star               0.013

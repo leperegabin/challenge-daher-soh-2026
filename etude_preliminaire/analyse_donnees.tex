@@ -1,0 +1,1125 @@
+% !TEX program = lualatex
+% ============================================================================
+%  Data Challenge 2026 — Daher : analyse des données et choix du modèle
+%  Analyse des données (même mise en page que la présentation du sujet)
+%  Compilation : LuaLaTeX (deux passes), depuis le dossier etude_preliminaire/
+%  Les figures (PNG) sont dans etude_preliminaire/figures/, produites par les scripts du dossier
+% ============================================================================
+\documentclass[11pt,a4paper,oneside]{book}
+
+\usepackage[a4paper, top=2cm, bottom=2cm, left=1.7cm, right=1.7cm]{geometry}
+\usepackage{fontspec}
+\usepackage[french]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{unicode-math}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,calc,angles,quotes,arrows.meta,decorations.pathreplacing,positioning}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots,fillbetween}
+\usepackage{needspace}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{parskip}
+\usepackage{multicol}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{hyperref}
+
+% ----------------------------------------------------------------------------
+%  Couleurs et polices (identiques au cours)
+% ----------------------------------------------------------------------------
+\definecolor{accent}{HTML}{B4462E}
+\definecolor{encre}{HTML}{23252B}
+\definecolor{gris}{HTML}{8C857A}
+\definecolor{darkgreen}{RGB}{0,100,0}
+% Une couleur par domaine (corpus)
+\definecolor{domA}{HTML}{B4462E}
+\definecolor{domB}{HTML}{2E6FB4}
+\definecolor{domC}{HTML}{5B8C3A}
+\definecolor{violet}{HTML}{7A4FA0}
+
+\IfFontExistsTF{EBGaramond-Regular.otf}
+  {\setmainfont{EBGaramond}[Extension=.otf, UprightFont=*-Regular,
+     ItalicFont=*-Italic, BoldFont=*-SemiBold, BoldItalicFont=*-SemiBoldItalic,
+     Numbers=OldStyle]
+   \newfontfamily\chiffres{EBGaramond}[Extension=.otf, UprightFont=*-SemiBold,
+     Numbers=Lining]}
+  {\setmainfont{EB Garamond}[Numbers=OldStyle, BoldFont={* SemiBold}]
+   \newfontfamily\chiffres{EB Garamond SemiBold}[Numbers=Lining]}
+
+\IfFontExistsTF{Garamond-Math.otf}
+  {\setmathfont{Garamond-Math.otf}[StylisticSet={7,9}]}
+  {\setmathfont{Latin Modern Math}}
+
+\color{encre}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.3em}
+\linespread{1.04}
+\setlength{\emergencystretch}{2.5em}
+
+\hypersetup{colorlinks=true, linkcolor=encre, citecolor=green, urlcolor=accent}
+
+% Style commun des graphiques
+\pgfplotsset{
+  cours/.style={
+    axis lines=left, axis line style={encre, thick, -{Stealth}},
+    tick style={encre}, tick label style={font=\footnotesize},
+    label style={font=\small}, title style={font=\small\itshape},
+    grid=major, grid style={gris!25, very thin},
+    legend style={font=\footnotesize, draw=none, fill=white, fill opacity=0.85, text opacity=1},
+    legend cell align=left,
+    every axis plot/.append style={line join=round},
+    /pgf/number format/use comma, /pgf/number format/1000 sep={\,}},
+}
+
+% ----------------------------------------------------------------------------
+%  En-têtes et pieds de page
+% ----------------------------------------------------------------------------
+\pagestyle{fancy}
+\setlength{\headheight}{14pt}
+\fancyhf{}
+\newcommand{\piedDePage}{%
+  \fancyfoot[L]{\small\color{gris}gabin.lepere.pro@gmail.com}%
+  \fancyfoot[C]{\small\color{gris}\chiffres\thepage}%
+  \fancyfoot[R]{\small\color{gris}\textsc{G.~Lepere}}}
+\piedDePage
+\fancyhead[L]{\small\color{gris}\itshape\nouppercase{\leftmark}}
+\fancyhead[R]{\small\color{gris}Analyse des données \textperiodcentered{} Daher 2026}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{gris!50}\hrule width\headwidth height\headrulewidth}}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \piedDePage
+  \renewcommand{\headrulewidth}{0pt}}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+
+\newcommand{\capsesp}[1]{%
+  {\footnotesize\addfontfeature{LetterSpace=14}\MakeUppercase{#1}}}
+
+% Rappel de cours :  \rappel[Titre]{Texte}
+\newtcolorbox{rappelbox}{enhanced, breakable, sharp corners,
+  colback=accent!5, colframe=accent, boxrule=0pt, leftrule=1.5pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt}
+
+\newcommand{\rappel}[2][]{%
+  \par\vspace{1.3em}%
+  \begin{rappelbox}
+    \noindent{\color{accent}\capsesp{Rappel du cours}}%
+    \if\relax\detokenize{#1}\relax\else
+      \hspace{0.5em}{\color{accent!45}\textbullet}\hspace{0.5em}{\large\itshape #1}%
+    \fi
+    \par\vspace{0.1em}%
+    #2
+  \end{rappelbox}}
+
+% Mise en perspective :  \prolongement[Titre]{Texte}
+\newtcolorbox{prolongementbox}{enhanced, breakable, sharp corners,
+  colback=gris!8, colframe=gris!60, boxrule=0pt, leftrule=1.5pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt}
+
+\newcommand{\prolongement}[2][]{%
+  \par\vspace{1.3em}%
+  \begin{prolongementbox}
+    \noindent{\color{gris}\capsesp{Pour aller plus loin}}%
+    \if\relax\detokenize{#1}\relax\else
+      \hspace{0.5em}{\color{gris!60}\textbullet}\hspace{0.5em}{\large\itshape #1}%
+    \fi
+    \par\vspace{0.1em}%
+    #2
+  \end{prolongementbox}}
+
+% Point d'attention :  \attention[Titre]{Texte}
+\newtcolorbox{attentionbox}{enhanced, breakable, sharp corners,
+  colback=domB!5, colframe=domB, boxrule=0pt, leftrule=1.5pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt}
+
+\newcommand{\attention}[2][]{%
+  \par\vspace{1.3em}%
+  \begin{attentionbox}
+    \noindent{\color{domB}\capsesp{Attention}}%
+    \if\relax\detokenize{#1}\relax\else
+      \hspace{0.5em}{\color{domB!45}\textbullet}\hspace{0.5em}{\large\itshape #1}%
+    \fi
+    \par\vspace{0.1em}%
+    #2
+  \end{attentionbox}}
+
+% Code Python :  \begin{codebox} ... \end{codebox}
+\newtcolorbox{codebox}{enhanced, breakable, sharp corners,
+  colback=gris!6, colframe=gris!60, boxrule=0pt, leftrule=1.5pt,
+  left=10pt, right=10pt, top=4pt, bottom=4pt, fontupper=\small}
+
+% Énoncés :  \enonce{Définition}{Titre facultatif}{Texte}
+\newtcolorbox{enoncebox}{enhanced, breakable, sharp corners,
+  colback=accent!5, colframe=accent, boxrule=0pt, leftrule=1.5pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt}
+
+\newcommand{\enonce}[3]{%
+  \par\vspace{0.8em}%
+  \begin{enoncebox}
+    \noindent{\color{accent}\capsesp{#1}}%
+    \if\relax\detokenize{#2}\relax\else
+      \hspace{0.5em}{\color{accent!45}\textbullet}\hspace{0.5em}{\large\itshape #2}%
+    \fi
+    \par\vspace{0.1em}%
+    #3
+  \end{enoncebox}\par\vspace{0.3em}}
+
+% Légende de figure discrète
+\newcommand{\legende}[1]{\par\vspace{0.2em}{\centering\small\color{gris}\itshape #1\par}\vspace{0.6em}}
+
+% ----------------------------------------------------------------------------
+%  Mise en forme du livre
+% ----------------------------------------------------------------------------
+\setcounter{secnumdepth}{0}
+\setcounter{tocdepth}{0}
+
+\titleformat{\chapter}[display]{\color{encre}}
+  {{\color{gris!60}\titlerule[0.4pt]}\vspace{0.4em}%
+   \hfill{\color{accent!25}\chiffres\fontsize{60}{60}\selectfont\thechapter}%
+   \vspace{0.2em}{\color{gris!60}\titlerule[0.4pt]}}
+  {0.8em}{\fontsize{26}{30}\selectfont}
+  []
+\titlespacing*{\chapter}{0pt}{0pt}{1.6em}
+\titleformat{\section}{\large\scshape\color{accent}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.3em}
+\titleformat{\subsection}{\large\itshape\color{encre}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{1em}{0.2em}
+\let\sectionOrigine\section
+\renewcommand{\section}{\par\Needspace{10cm}\sectionOrigine}
+
+% Raccourcis mathématiques
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\SoH}{\mathrm{SoH}}
+\newcommand{\EFC}{\mathrm{EFC}}
+\newcommand{\MAE}{\mathrm{MAE}}
+
+% ----------------------------------------------------------------------------
+%  Algorithmes
+% ----------------------------------------------------------------------------
+\usepackage[noend]{algpseudocode}
+\algrenewcommand\algorithmicrequire{\textbf{Entrées :}}
+\algrenewcommand\algorithmicensure{\textbf{Sortie :}}
+\algrenewcommand\algorithmicfor{\textbf{pour}}
+\algrenewcommand\algorithmicforall{\textbf{pour tout}}
+\algrenewcommand\algorithmicdo{\textbf{faire}}
+\algrenewcommand\algorithmicwhile{\textbf{tant que}}
+\algrenewcommand\algorithmicif{\textbf{si}}
+\algrenewcommand\algorithmicthen{\textbf{alors}}
+\algrenewcommand\algorithmicelse{\textbf{sinon}}
+\algrenewcommand\algorithmicreturn{\textbf{renvoyer}}
+\algrenewcommand\algorithmicfunction{\textbf{fonction}}
+\algrenewcommand\alglinenumber[1]{{\color{gris}\footnotesize\chiffres #1}}
+\algrenewcommand{\algorithmiccomment}[1]{\hfill{\color{gris}\itshape #1}}
+\newcommand{\To}{\textbf{ à }}
+
+\newcounter{algo}[chapter]
+\renewcommand{\thealgo}{\thechapter.\arabic{algo}}
+\newenvironment{algo}[1]{%
+  \par\Needspace{8\baselineskip}\vspace{0.9em}%
+  \refstepcounter{algo}%
+  \noindent{\color{accent}\rule{\linewidth}{0.6pt}}\par\nobreak\vspace{0.15em}%
+  \noindent{\color{accent}\capsesp{Algorithme}\hspace{0.35em}{\chiffres\thealgo}}%
+  \hspace{0.5em}{\color{accent!45}\textbullet}\hspace{0.5em}{\itshape #1}\par\nobreak\vspace{0.05em}%
+  \noindent{\color{gris!60}\rule{\linewidth}{0.4pt}}\par\nobreak\vspace{-0.4em}%
+  \begin{algorithmic}[1]}
+  {\end{algorithmic}\par\vspace{0.1em}%
+  \noindent{\color{accent}\rule{\linewidth}{0.6pt}}\par\vspace{0.6em}}
+
+
+% Figure PNG avec légende :  \figure{fichier}{largeur}{légende}
+\newcommand{\fig}[3]{%
+  \par\vspace{0.4em}{\centering\includegraphics[width=#2\linewidth]{figures/#1}\par}%
+  \legende{#3}}
+
+\begin{document}
+
+% ============================================================================
+%  Page de titre
+% ============================================================================
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+  \node[anchor=north west, align=left, text=encre]
+    at ([xshift=2.5cm, yshift=-7.5cm]current page.north west)
+    {\fontsize{40}{46}\selectfont Analyse des données\\[0.1em]
+     \fontsize{40}{46}\selectfont et choix du modèle};
+  \node[anchor=north west, align=left, text=gris]
+    at ([xshift=2.5cm, yshift=-11.3cm]current page.north west)
+    {\Large\itshape Data Challenge IA Pau 2026 \textperiodcentered{} sujet Daher};
+  \draw[accent, line width=1.2pt]
+    ([xshift=2.5cm, yshift=-12.6cm]current page.north west) -- ++(3cm,0);
+  \begin{scope}[shift={([xshift=2.5cm, yshift=-20cm]current page.north west)}, x=1.3cm, y=1cm]
+    \draw[gris!50, thin] (0,0) -- (12,0);
+    \foreach \x/\h in {0.5/2.6,1.5/1.9,2.5/1.4,3.5/1.1,4.5/0.95,5.5/0.9,6.5/0.9,7.5/1.0,8.5/1.3,9.5/1.9,10.5/2.9}
+      \fill[accent!70] (\x-0.3,0) rectangle (\x+0.3,\h);
+    \node[font=\footnotesize, text=gris, anchor=north west] at (0,-0.1) {début de vie};
+    \node[font=\footnotesize, text=gris, anchor=north east] at (12,-0.1) {fin de vie};
+  \end{scope}
+  \node[anchor=south west, align=left, text=gris]
+    at ([xshift=2.5cm, yshift=3cm]current page.south west)
+    {{\large\textsc{G.~Lepere}}\\[0.3em]
+     {\small gabin.lepere.pro@gmail.com}\\[0.3em]
+     {\small\chiffres 4--6 décembre 2026}};
+\end{tikzpicture}
+\end{titlepage}
+
+\tableofcontents
+
+% ============================================================================
+\chapter*{Comment lire ce document}
+\markboth{Comment lire ce document}{}
+
+Ce document fait suite à la présentation du sujet. Il rassemble toutes les analyses de données faites sur
+\texttt{train.parquet}, explique à quoi chacune sert, ce qu'on peut en tirer pour construire un modèle, et termine
+par une recommandation : quel type d'algorithme est le plus adapté au problème, et pourquoi.
+
+Chaque analyse suit le même plan :
+\begin{itemize}
+  \item \emph{la question} qu'elle pose ;
+  \item \emph{la méthode} et la figure ;
+  \item \emph{ce qu'on observe}, avec les chiffres ;
+  \item \emph{ce qu'on en fait} : une variable à construire, une précaution à prendre, ou un type de modèle favorisé.
+\end{itemize}
+
+Toutes les figures sont produites par quatre scripts du dossier \texttt{etude\_preliminaire/}, qu'on peut relancer
+à l'identique :
+
+\begin{center}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{>{\ttfamily\small}l p{10.5cm}}
+  \toprule
+  \normalfont\textsc{script} & \textsc{figures} \\
+  \midrule
+  autocorrelation\_vitesses.py & stationnarité, vitesse au cours de la vie, autocorrélation, pente passée et future
+    (figures 1 à 4) \\
+  series\_par\_domaine.py & séries de SoH reconstituées, une figure par domaine \\
+  features\_par\_domaine.py & séries des conditions d'usage, variabilité, lien avec la vitesse \\
+  autres\_analyses.py & poids dans le score, check-ups, cycles ou jours, prédiction précoce, corrélations,
+    capacité (figures 5 à 10) \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Dans les figures, chaque domaine garde la même couleur et le même marqueur :
+{\color{domA}\textbf{domaine A}} (rouge, ronds, $115$ cellules), {\color{domB}\textbf{domaine B}} (bleu, carrés, $10$
+cellules) et {\color{domC}\textbf{domaine C}} (vert, triangles, $6$ cellules).
+
+% ============================================================================
+%  Chapitre 1
+% ============================================================================
+\chapter{La méthode}
+
+\section{Pourquoi travailler sur les check-ups}
+
+La cible \texttt{soh\_pct} est connue sur chaque ligne, mais c'est une \emph{interpolation} entre deux check-ups
+(CU). Entre deux mesures, sa forme est imposée par l'interpolation PCHIP : elle est lisse par construction. Toute
+statistique calculée sur \texttt{soh\_pct} ligne par ligne (une autocorrélation, une pente locale) mesurerait donc en
+partie l'interpolation, et non la batterie.
+
+On travaille donc sur les seules mesures réelles : les couples $(\texttt{EFC\_last\_cu}, \texttt{soh\_last\_cu})$
+distincts de chaque cellule. Le train en contient $1\,917$, soit $14{,}6$ par cellule en moyenne. Deux check-ups
+consécutifs sont séparés de $73$ EFC en médiane.
+
+\section{La vitesse de dégradation}
+
+Le SoH lui-même est une grandeur qui ne fait que baisser : il est plus parlant d'étudier \emph{à quelle vitesse} il
+baisse.
+
+\enonce{Définition}{Vitesse de dégradation entre deux check-ups}{%
+Soient deux check-ups consécutifs d'une cellule, aux EFC $e_{k-1} < e_k$, de SoH mesurés $s_{k-1}$ et $s_k$. La
+vitesse de dégradation sur cet intervalle est
+\[
+  v_k = 100 \times \frac{s_{k-1} - s_k}{e_k - e_{k-1}},
+\]
+exprimée en \emph{points de SoH perdus pour $100$ EFC}. Une vitesse de $1$ signifie qu'à ce rythme, la cellule perd
+$1$ point de SoH tous les $100$ cycles.}
+
+On obtient ainsi $1\,786$ vitesses. Seules $0{,}2\,\%$ sont négatives (un SoH qui remonte légèrement) : c'est le bruit
+de mesure des check-ups, très faible. Les vitesses vont de $0{,}5$ (10\ieme{} centile) à $10$ (90\ieme{} centile)
+points pour $100$ EFC, avec une médiane de $1{,}5$.
+
+\section{Les outils statistiques utilisés}
+
+Deux outils reviennent tout au long du document.
+
+\enonce{Définition}{Corrélation de Spearman}{%
+La corrélation de Spearman entre deux variables est la corrélation linéaire entre leurs \emph{rangs}. Elle vaut $+1$
+si l'une augmente toujours quand l'autre augmente, $-1$ si elle diminue toujours, $0$ s'il n'y a pas de lien
+monotone. Contrairement à la corrélation de Pearson, elle est insensible aux valeurs extrêmes et aux relations non
+linéaires : c'est important ici, car les vitesses s'étalent sur deux ordres de grandeur.}
+
+\enonce{Définition}{Bootstrap sur les cellules}{%
+Pour estimer l'incertitude d'une statistique, on tire au hasard, avec remise, autant de cellules qu'il y en a, on
+recalcule la statistique sur ce tirage, et on recommence une centaine de fois. L'intervalle entre le 5\ieme{} et le
+95\ieme{} centile des valeurs obtenues est un intervalle à $90\,\%$. On tire des \emph{cellules entières}, et non des
+lignes, parce que les lignes d'une même cellule ne sont pas indépendantes.}
+
+\rappel[Séries temporelles]{%
+Une série est \emph{stationnaire} si sa loi ne change pas au cours du temps : même moyenne, même variance, même
+dépendance entre deux instants séparés d'un même décalage. L'\emph{autocorrélation} au décalage $k$ mesure à quel
+point la série ressemble à elle-même décalée de $k$ pas. Une série avec une tendance n'est pas stationnaire, et son
+autocorrélation reste proche de $1$ très longtemps : elle ne dit alors presque rien d'utile.}
+
+% ============================================================================
+%  Chapitre 2
+% ============================================================================
+\chapter{La structure des données}
+
+Avant d'étudier le vieillissement, on vérifie ce que contiennent vraiment les données : combien de types de cellules,
+à quoi ressemblent les séries, et à quel rythme le SoH est mesuré.
+
+\section{Trois types de cellules}
+
+\subsection*{Question}
+Les trois valeurs de \texttt{domain\_id} correspondent-elles à des cellules différentes, ou seulement à des
+campagnes d'essai différentes ?
+
+\subsection*{Méthode}
+Un EFC correspond à la charge d'un cycle complet, soit deux fois la capacité nominale. Pour chaque ligne, le rapport
+\[
+  \frac{\texttt{charge\_Ah} + \texttt{discharge\_Ah}}{2 \times \texttt{delta\_EFC}}
+\]
+redonne donc la capacité nominale utilisée pour compter les EFC.
+
+\fig{10_capacite_implicite.png}{0.72}{Capacité implicite, une valeur par ligne (échelle verticale logarithmique).}
+
+\subsection*{Observation}
+Trois pics très nets : $3{,}00$~Ah pour le domaine A, $2{,}50$~Ah pour le B et $5{,}00$~Ah pour le C. Les trois domaines
+sont donc \emph{trois types de cellules}. Le domaine A correspond très probablement aux cellules NMC/C-SiO de l'article
+de référence.
+
+\subsection*{Utilisation}
+\begin{itemize}
+  \item Les grandeurs absolues (un courant de $3$~A, une charge de $3$~Ah) n'ont pas le même sens d'un domaine à
+    l'autre. On les \emph{normalise par la capacité} : le C-rate $I_{\mathrm{rms}} / C_{\mathrm{nom}}$ remplace
+    \texttt{i\_rms}, et les Ah sont divisés par $C_{\mathrm{nom}}$.
+  \item La capacité se recalcule à partir de l'historique, y compris pour une cellule inconnue du test. On n'a donc
+    pas besoin de connaître son domaine.
+  \item Le test peut contenir un quatrième type de cellule : il faut valider en \emph{leave-one-domain-out}.
+\end{itemize}
+
+\section{Les séries de SoH reconstituées}
+
+\subsection*{Question}
+À quoi ressemble la vie d'une cellule, du premier au dernier check-up, et ces vies se ressemblent-elles d'un domaine
+à l'autre ?
+
+\subsection*{Méthode}
+On regroupe les lignes de chaque cellule, triées par \texttt{point\_index}, et on trace la cible et les check-ups.
+Pour le domaine A, on montre $25$ cellules sur $115$, prises à intervalles réguliers dans le classement par vitesse,
+pour couvrir tous les comportements. Les domaines B et C sont montrés en entier. Dans chaque figure, les cases vont de
+la cellule la plus lente à la plus rapide, et chaque case a sa propre échelle horizontale.
+
+\fig{figure_domaine_A.png}{1}{Domaine A : $25$ cellules. Trait : \texttt{soh\_pct} ; points : check-ups ; tirets :
+$80\,\%$. L'encart donne la température moyenne, le SoC moyen et le C-rate.}
+
+\fig{figure_domaine_B.png}{1}{Domaine B : les $10$ cellules.}
+
+\fig{figure_domaine_C.png}{0.82}{Domaine C : les $6$ cellules.}
+
+\subsection*{Observations}
+\begin{itemize}
+  \item \emph{Une forme commune dans les domaines A et C} : un rodage rapide (la SEI se forme), une longue phase
+    presque linéaire, puis souvent un genou, parfois très brutal ($70\,\%$ à $45\,\%$ en quelques dizaines d'EFC).
+  \item \emph{Deux familles dans le domaine B.} Les cellules chaudes ($42$ à $53$~°C) s'usent régulièrement, en
+    ralentissant, sans genou. Les trois cellules froides ($8$ à $12$~°C) chutent \emph{en marche d'escalier}, puis se
+    stabilisent : la plus spectaculaire passe de $87$ à $57\,\%$ en $30$ EFC environ. C'est cohérent avec le dépôt de
+    lithium à froid.
+  \item \emph{Les cellules les plus rapides du domaine A n'ont presque pas d'historique} : $2$ ou $3$ check-ups, en
+    moins de $200$ EFC. Leur dernier check-up a lieu après la dernière ligne, il n'apparaît donc jamais dans
+    \texttt{soh\_last\_cu}.
+\end{itemize}
+
+\subsection*{Utilisation}
+\begin{itemize}
+  \item La forme \og rodage, plateau, genou \fg{} suggère un modèle de \emph{courbe paramétrique} (chapitre~6).
+  \item Les cellules rapides et courtes pèsent autant que les autres dans la métrique, mais le modèle ne voit presque
+    rien d'elles avant de prédire. Pour elles, il faudra s'appuyer sur les \emph{conditions d'usage}, faute
+    d'historique de SoH.
+  \item Les marches d'escalier du domaine B montrent qu'un seul modèle de forme ne suffira pas pour tous les
+    régimes : le modèle doit savoir que le froid change la dynamique.
+\end{itemize}
+
+\section{Le calendrier des check-ups}
+
+\subsection*{Question}
+À quel rythme le SoH est-il mesuré, et, au moment où le serveur demande une prévision, depuis combien de temps n'a-t-on
+plus de mesure ?
+
+\fig{6_calendrier_checkups.png}{1}{À gauche : écart entre deux check-ups consécutifs, selon l'EFC (échelles
+logarithmiques). À droite : EFC écoulés depuis le dernier check-up, sur toutes les origines du protocole officiel.}
+
+\subsection*{Observations}
+\begin{itemize}
+  \item Les protocoles se lisent directement : dans le domaine A, des check-ups à espacement fixe (environ $50$, $75$
+    ou $100$ EFC) et d'autres de plus en plus espacés avec l'âge (les lignes obliques). Dans le domaine B, un
+    espacement régulier de $40$ à $50$ EFC.
+  \item Au moment de prédire, la dernière mesure date de $47$ EFC en médiane dans le domaine A ($23$ dans le B, $38$
+    dans le C), et jusqu'à environ $200$ EFC.
+\end{itemize}
+
+\subsection*{Utilisation}
+Avant même l'origine, le modèle doit souvent combler $50$ à $100$ EFC sans mesure. L'ancienneté de la dernière mesure,
+$e_o - \texttt{EFC\_last\_cu}$, est donc une variable indispensable, et le vrai horizon de prévision part du dernier
+check-up, pas de l'origine : $e_t - \texttt{EFC\_last\_cu}$.
+
+\section{En résumé}
+\begin{itemize}
+  \item Trois domaines, trois cellules de capacités différentes : on normalise par la capacité, qu'on sait
+    recalculer.
+  \item Une forme typique \og rodage, plateau, genou \fg{}, sauf pour les cellules chaudes du domaine B (pas de genou)
+    et froides (marches d'escalier).
+  \item Les cellules rapides ont très peu de check-ups ; la dernière mesure date souvent de $50$ à $100$ EFC.
+\end{itemize}
+
+% ============================================================================
+%  Chapitre 3
+% ============================================================================
+\chapter{La dynamique du vieillissement}
+
+Ce chapitre étudie le SoH comme une série temporelle : est-il stationnaire, comment sa vitesse évolue-t-elle, et le
+passé d'une cellule annonce-t-il son futur ? Ce sont les questions qui décident du type de modèle.
+
+\section{Le SoH n'est pas stationnaire}
+
+\subsection*{Question}
+Peut-on appliquer directement au SoH les outils classiques des séries temporelles (modèles ARMA, par exemple), qui
+supposent la stationnarité ?
+
+\subsection*{Méthode}
+On calcule l'autocorrélation de \texttt{soh\_pct} pour chaque cellule, et on applique deux tests à chaque série :
+\begin{itemize}
+  \item le test \emph{ADF} (Dickey-Fuller augmenté), dont l'hypothèse nulle est la non-stationnarité ;
+  \item le test \emph{KPSS}, dont l'hypothèse nulle est la stationnarité.
+\end{itemize}
+Les deux tests se complètent : une série clairement non stationnaire ne rejette pas ADF et rejette KPSS.
+
+\fig{1_soh_brut_non_stationnaire.png}{1}{À gauche : autocorrélation moyenne du SoH brut, par domaine. À droite : part des
+cellules pour lesquelles chaque test conclut à la non-stationnarité.}
+
+\subsection*{Observation}
+Sans surprise, le SoH brut n'est pas stationnaire : ADF ne rejette pas la non-stationnarité pour $82\,\%$ des
+cellules, et KPSS rejette la stationnarité pour $100\,\%$ d'entre elles. Son autocorrélation décroît lentement, au
+rythme de la tendance.
+
+Sur la \emph{vitesse} entre check-ups, c'est moins net : KPSS ne rejette la stationnarité que pour $35\,\%$ des $69$
+cellules qui ont au moins $12$ vitesses. Avec si peu de points par cellule, ces tests sont peu puissants : il faut
+regarder directement comment la vitesse évolue.
+
+\subsection*{Utilisation}
+Les modèles qui supposent une série stationnaire (ARMA et ses variantes) ne s'appliquent pas au SoH brut. On modélise
+plutôt \emph{la chute de SoH depuis la dernière mesure}, en fonction de l'horizon, ce qui retire la tendance.
+
+\section{La vitesse change au cours de la vie}
+
+\subsection*{Question}
+Une cellule vieillit-elle à vitesse constante ? Sinon, comment la vitesse évolue-t-elle ?
+
+\subsection*{Méthode}
+On trace la vitesse $v_k$ en fonction de deux repères : l'\emph{avancement} dans la vie de la cellule ($0$ au premier
+check-up, $1$ au dernier) et le \emph{niveau de SoH} au check-up. Les traits fins sont les cellules ; les traits
+épais, la médiane par classe ; les bandes, l'intervalle entre le premier et le troisième quartile.
+
+\fig{2_vitesse_au_cours_de_la_vie.png}{1}{Vitesse de dégradation au cours de la vie (échelle verticale logarithmique).}
+
+\subsection*{Observations}
+La vitesse dessine un \emph{U} :
+\begin{itemize}
+  \item au début, un rodage rapide : $5$ à $6$ points pour $100$ EFC ;
+  \item au milieu, un plateau autour de $1$ point pour $100$ EFC ;
+  \item à la fin, une forte accélération dans les domaines A et C (de $6$ à $20$ points pour $100$ EFC) : le genou.
+\end{itemize}
+Le domaine B fait exception : sa vitesse continue de baisser jusqu'au bout. Dans le domaine A, l'accélération commence
+quand le SoH passe sous $75\,\%$ environ.
+
+\subsection*{Utilisation}
+\begin{itemize}
+  \item Prolonger une pente constante est voué à l'échec à long terme : la vitesse future dépend de l'endroit où se
+    trouve la cellule sur sa courbe.
+  \item Le SoH actuel, et l'accélération récente (une pente récente rapportée à une pente plus ancienne), sont des
+    variables candidates pour anticiper le genou.
+  \item La forme en U est celle d'un modèle \og racine carrée + linéaire + exponentielle \fg{}, qu'on pourra ajuster
+    (chapitre~6).
+\end{itemize}
+
+\section{La vitesse passée annonce la vitesse future, pour un temps}
+
+\subsection*{Question}
+Si une cellule vieillit vite aujourd'hui, vieillira-t-elle encore vite demain ? Et pendant combien de temps ?
+
+\subsection*{Méthode}
+On calcule la corrélation de Spearman entre $v_k$ et $v_{k+\ell}$ pour des décalages $\ell = 1, \dots, 8$ check-ups
+(environ $73$ EFC chacun), toutes cellules d'un domaine regroupées. On le fait de deux façons :
+\begin{itemize}
+  \item sur les \emph{vitesses brutes} : la corrélation mélange alors les différences entre cellules (une cellule
+    rapide reste rapide) et les variations internes ;
+  \item sur les \emph{écarts à la vitesse médiane de chaque cellule} : on ne garde que les variations internes.
+\end{itemize}
+Pour le domaine A, la bande est un intervalle à $90\,\%$ obtenu par bootstrap sur les cellules.
+
+\fig{3_autocorrelation_vitesse.png}{1}{Corrélation entre la vitesse et la vitesse mesurée $\ell$ check-ups plus tard.}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{l l c c c}
+  \toprule
+  \textsc{domaine} & \textsc{mesure} & $\ell = 1$ & $\ell = 4$ & $\ell = 8$ \\
+  \midrule
+  A & vitesses brutes & $0{,}92$ & $0{,}61$ & $0{,}38$ \\
+  A & écarts internes & $0{,}70$ & $0{,}08$ & $-0{,}24$ \\
+  B & vitesses brutes & $0{,}87$ & $0{,}84$ & $0{,}78$ \\
+  B & écarts internes & $0{,}76$ & $0{,}51$ & $0{,}20$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Observations}
+\begin{itemize}
+  \item Sur les vitesses brutes, la corrélation reste élevée longtemps : une cellule rapide \emph{reste} plus rapide
+    que les autres. Le passé permet de reconnaître le \og tempérament \fg{} d'une cellule.
+  \item Les variations internes, elles, ne durent qu'environ trois check-ups ($200$ à $300$ EFC) dans le domaine A,
+    puis la corrélation devient négative. C'est la signature du U : une phase calme est suivie d'une accélération.
+  \item Dans le domaine B, sans genou, les variations persistent beaucoup plus longtemps.
+  \item Le domaine C ($6$ cellules) donne des courbes trop bruitées pour être interprétées.
+\end{itemize}
+
+\subsection*{Utilisation}
+La pente récente est une excellente variable pour le court terme. Pour le long terme, elle doit être \emph{corrigée}
+en fonction de l'horizon et de l'avancement dans la vie : c'est exactement ce qu'un modèle appris peut faire.
+
+\section{Pente passée et pente future}
+
+\subsection*{Question}
+C'est la question la plus proche de la tâche : depuis un check-up, la pente mesurée sur le passé récent prédit-elle
+la pente réellement observée sur les $h$ EFC suivants ?
+
+\subsection*{Méthode}
+Depuis chaque check-up, on calcule la pente passée par régression linéaire sur les check-ups des $250$ derniers EFC
+(au moins trois), et la pente future réalisée sur $100$, $300$ et $600$ EFC.
+
+\fig{4_pente_passee_vs_future.png}{1}{Chaque point est une origine (un check-up). La diagonale correspond à \og le futur
+continue comme le passé \fg{}. Échelles logarithmiques.}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{c c c c}
+  \toprule
+  \textsc{horizon} & \textsc{spearman} & \textsc{futur / passé (médiane)} & \textsc{cellules} \\
+  \midrule
+  $100$ EFC & $0{,}84$ & $0{,}85$ & $107$ \\
+  $300$ EFC & $0{,}79$ & $0{,}80$ & $91$ \\
+  $600$ EFC & $0{,}74$ & $0{,}69$ & $78$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Observations}
+\begin{itemize}
+  \item La pente passée \emph{classe} bien les cellules (corrélation de $0{,}74$ à $0{,}84$).
+  \item Mais c'est un estimateur \emph{biaisé} : le futur est en médiane plus lent que le passé, d'autant plus que
+    l'horizon est long ($85\,\%$ du passé à $100$ EFC, $69\,\%$ à $600$ EFC). C'est l'effet du rodage, qui ralentit.
+  \item À horizon fixé, les points s'étalent sur plus d'un ordre de grandeur, et une partie des cellules accélère
+    nettement (au-dessus de la diagonale) : le genou.
+\end{itemize}
+
+\subsection*{Utilisation}
+Cette figure suggère directement une formulation du modèle. Plutôt que de prédire le SoH, on prédit le
+\emph{rapport} entre la pente future et la pente passée :
+\[
+  \hat{s}_t = s^\star - \hat{r}_{\mathrm{passé}} \cdot \exp\bigl(g(x, h)\bigr) \cdot (e_t - e^\star),
+\]
+où $(e^\star, s^\star)$ est le dernier check-up, $\hat{r}_{\mathrm{passé}}$ la pente récente, et $g$ un modèle appris
+qui corrige la pente selon l'horizon $h$ et les variables $x$. Le logarithme du rapport est une cible bien plus
+régulière que le SoH lui-même : elle vaut $0$ quand \og le futur continue comme le passé \fg{}.
+
+\section{En résumé}
+\begin{itemize}
+  \item Le SoH n'est pas stationnaire : on modélise la chute depuis la dernière mesure.
+  \item La vitesse dessine un U : rodage, plateau, genou (sauf dans le domaine B).
+  \item Une cellule rapide reste rapide ; mais les variations internes ne durent que $200$ à $300$ EFC.
+  \item La pente passée classe bien les cellules, mais surestime la pente future, de plus en plus avec l'horizon. Un
+    modèle doit apprendre cette correction.
+\end{itemize}
+
+% ============================================================================
+%  Chapitre 4
+% ============================================================================
+\chapter{Les conditions d'usage}
+
+Les check-ups disent \emph{comment} une cellule vieillit. Les conditions d'usage (température, courant, SoC) peuvent
+dire \emph{pourquoi}, et surtout permettre de prédire le vieillissement d'une cellule dont on a peu de mesures.
+
+\section{Les séries des conditions d'usage}
+
+\subsection*{Question}
+Les conditions d'usage évoluent-elles au cours de la vie d'une cellule, ou sont-elles fixes ?
+
+\subsection*{Méthode}
+Pour six cellules par domaine (de la plus lente à la plus rapide), on trace les séries de chaque grandeur. Le trait
+fin donne la valeur de chaque ligne, le trait épais une médiane glissante sur $25$ lignes. La dernière ligne montre les
+compteurs de stress cumulés divisés par le temps écoulé : la part du temps passée à SoC élevé, à chaud, à froid, à fort
+courant.
+
+\fig{features_domaine_A.png}{1}{Domaine A : séries des conditions d'usage pour six cellules.}
+
+\fig{features_domaine_B.png}{1}{Domaine B : séries des conditions d'usage pour six cellules.}
+
+\fig{features_domaine_C.png}{1}{Domaine C : séries des conditions d'usage pour six cellules.}
+
+\subsection*{Observations}
+\begin{itemize}
+  \item \emph{Les conditions sont presque constantes dans une cellule.} Température, C-rate et fenêtre de SoC sont
+    fixés par le protocole de test : ce sont des descripteurs de la cellule, pas des signaux qui évoluent.
+  \item \emph{Les pics réguliers sont les check-ups.} On les voit sur la température, le repos et le C-rate, à peu près
+    tous les $75$ EFC. Les tranches où apparaît un nouveau check-up durent $19$~h en médiane (contre $4{,}6$~h) et
+    sont au repos à $48\,\%$ (contre $11\,\%$).
+  \item \emph{Dans le domaine B, le C-rate baisse et la tension moyenne monte} régulièrement au fil de la vie. Ces
+    dérives suivent le vieillissement.
+  \item \emph{Les compteurs cumulés ne diminuent jamais} (vérifié sur toutes les lignes). Les chutes de la part du temps
+    viennent de tranches très longues, qui ajoutent du temps sans ajouter d'heures de stress.
+\end{itemize}
+
+\subsection*{Utilisation}
+\begin{itemize}
+  \item Résumer les conditions par des \emph{médianes sur l'historique}, en excluant les tranches de check-up, qui ne
+    reflètent pas l'usage normal. On les repère facilement : \texttt{EFC\_last\_cu} y change.
+  \item Les dérives de tension et de C-rate sont des \emph{indicateurs de santé} potentiels : elles renseignent sur
+    l'usure sans attendre le prochain check-up.
+\end{itemize}
+
+\section{Variables de cellule et bruit de tranche}
+
+\subsection*{Question}
+Parmi les caractéristiques fournies, lesquelles distinguent les cellules, et lesquelles varient surtout d'une ligne à
+l'autre sans rien distinguer ?
+
+\subsection*{Méthode}
+Pour chaque caractéristique, on calcule le rapport entre son écart-type \emph{dans une cellule} (médiane sur les
+cellules) et son écart-type \emph{entre cellules} (sur les médianes par cellule). Un rapport petit indique une
+variable stable dans une cellule mais différente d'une cellule à l'autre.
+
+\fig{features_variabilite.png}{0.8}{Rapport de variabilité dans une cellule et entre cellules (échelle logarithmique).}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{l c p{7.2cm} p{4cm}}
+  \toprule
+  \textsc{groupe} & \textsc{rapport} & \textsc{caractéristiques} & \textsc{rôle} \\
+  \midrule
+  descripteurs de cellule & $< 1$ & \texttt{t\_*}, C-rate, \texttt{i\_std}, \texttt{soc\_std}, \texttt{v\_std},
+    \texttt{soc\_mean}, \texttt{v\_mean} & conditions de la cellule \\
+  variables de tranche & $\approx 1$ & \texttt{duration\_hours}, \texttt{charge\_Ah}, \texttt{discharge\_Ah},
+    \texttt{rest\_fraction} & utiles une fois moyennées \\
+  bruit de tranche & $\gg 1$ & \texttt{t\_delta}, \texttt{soc\_delta}, \texttt{i\_mean}, \texttt{delta\_EFC},
+    \texttt{max\_rest\_hours} & probablement inutiles telles quelles \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Utilisation}
+Une première sélection de variables : garder les descripteurs, moyenner les variables de tranche, écarter le bruit de
+tranche (ou le moyenner sur une longue fenêtre). Moins de variables, c'est un modèle plus stable avec peu de cellules,
+et plus facile à expliquer.
+
+\section{Quelles conditions font vieillir vite ?}
+
+\subsection*{Question}
+Les conditions d'usage d'une cellule permettent-elles de prédire sa vitesse de dégradation, et retrouve-t-on la
+physique (chapitre~1 de la présentation du sujet) ?
+
+\subsection*{Méthode}
+Pour chaque cellule, on prend la médiane de chaque condition sur sa vie, et on la compare à sa vitesse moyenne de
+dégradation. Les corrélations sont calculées sur le domaine A ($115$ cellules), le seul assez grand.
+
+\fig{features_vs_vitesse.png}{1}{Un point par cellule : condition d'usage médiane et vitesse de dégradation (échelle
+verticale logarithmique).}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{l c l}
+  \toprule
+  \textsc{condition} & \textsc{spearman (a)} & \textsc{interprétation physique} \\
+  \midrule
+  SoC moyen & $+0{,}54$ & SoC élevé $\Rightarrow$ croissance de la SEI \\
+  part du temps à froid & $+0{,}48$ & froid $\Rightarrow$ dépôt de lithium \\
+  température moyenne & $-0{,}44$ & la même chose, vue dans l'autre sens \\
+  part du temps à SoC élevé & $+0{,}30$ & cohérent avec le SoC moyen \\
+  C-rate & $+0{,}25$ & fort courant $\Rightarrow$ un peu plus rapide \\
+  amplitude de SoC & $+0{,}23$ & cycles profonds $\Rightarrow$ fissuration \\
+  fraction de repos & $+0{,}17$ & faible \\
+  tension moyenne & $-0{,}12$ & faible \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Observations}
+\begin{itemize}
+  \item Les données retrouvent les mécanismes connus : le froid et le SoC élevé accélèrent le vieillissement. C'est
+    un argument fort pour la soutenance (axe~1 du sujet).
+  \item Les températures du domaine A forment quelques paliers (environ $2$, $13$, $25$ et $40$~°C) : ce sont les
+    consignes de l'enceinte climatique. La température se comporte plus comme une \emph{catégorie de protocole} que
+    comme une variable continue.
+  \item Aucune condition seule n'explique tout : à condition égale, la vitesse varie encore d'un facteur $5$ à $10$.
+\end{itemize}
+
+\subsection*{Utilisation}
+Les conditions servent surtout à prédire le vieillissement \emph{quand l'historique est court} (les cellules rapides,
+le début de vie). Un modèle d'arbres gère naturellement des paliers et des interactions (\og froid \emph{et} SoC élevé
+\fg{}), sans hypothèse de linéarité.
+
+\section{Variables redondantes}
+
+\subsection*{Question}
+Certaines conditions disent-elles la même chose ?
+
+\fig{9_correlations_features.png}{0.82}{Corrélations de Spearman entre conditions d'usage (domaine A, une valeur par
+cellule, médianes hors tranches de check-up). La dernière ligne est la vitesse de dégradation.}
+
+\subsection*{Observations}
+\begin{itemize}
+  \item Deux groupes très redondants : la température et la part du temps à froid ($-0{,}9$) ; le C-rate, l'écart-type
+    du courant, la part du temps à fort courant et le nombre d'EFC par jour ($0{,}8$ à $1{,}0$).
+  \item L'écart-type de la tension est la variable la plus corrélée à la vitesse ($+0{,}7$).
+\end{itemize}
+
+\attention[Cause ou conséquence ?]{%
+Une cellule usée a une résistance interne plus forte, donc des variations de tension plus amples. L'écart-type de la
+tension médian sur toute la vie est donc en partie une \emph{conséquence} du vieillissement, et contient de
+l'information sur le futur de la cellule. Pour l'utiliser, il faut le calculer sur l'historique \emph{jusqu'à
+l'origine} seulement, et idéalement suivre son évolution récente : c'est alors un indicateur de santé légitime.}
+
+\subsection*{Utilisation}
+Garder une variable par groupe redondant rend le modèle plus simple et ses explications plus lisibles : sinon,
+l'importance se répartit au hasard entre des variables qui disent la même chose.
+
+\section{Cycles ou jours ?}
+
+\subsection*{Question}
+Le vieillissement suit-il l'usage (les EFC) ou le temps calendaire (les jours) ?
+
+\fig{7_cycles_ou_jours.png}{1}{Domaine A : SoH selon l'EFC et selon l'âge, coloré par palier de température ; à droite,
+intensité d'usage (EFC par jour) et vitesse par EFC.}
+
+\subsection*{Observations}
+\begin{itemize}
+  \item Le froid est le facteur le plus visible : les cellules sous $8$~°C chutent tôt et fort, que l'on compte en EFC
+    ou en jours. Les cellules à $18$--$32$~°C sont les plus durables.
+  \item L'intensité d'usage est presque sans lien avec la vitesse par EFC (Spearman de $-0{,}14$). Si le vieillissement
+    calendaire dominait, les cellules peu sollicitées perdraient plus de SoH par EFC. Ce n'est pas nettement le cas.
+\end{itemize}
+
+\subsection*{Utilisation}
+Dans ces données, l'EFC est la bonne horloge : on exprime l'horizon et les pentes en EFC. L'âge en jours reste une
+variable d'appoint.
+
+\section{En résumé}
+\begin{itemize}
+  \item Les conditions sont fixées par le protocole : ce sont des descripteurs de cellule. Les tranches de check-up
+    doivent être exclues des moyennes.
+  \item Le froid et le SoC élevé accélèrent le vieillissement, comme le prévoit la physique.
+  \item Plusieurs variables sont redondantes ; d'autres sont surtout du bruit de tranche.
+  \item La tension et le C-rate dérivent avec l'usure : ce sont des indicateurs de santé possibles.
+  \item L'EFC est la bonne horloge.
+\end{itemize}
+
+% ============================================================================
+%  Chapitre 5
+% ============================================================================
+\chapter{Le score et la question de Daher}
+
+Deux dernières analyses portent directement sur l'évaluation : ce qui pèse vraiment dans la métrique, et ce que peut
+apporter le début de vie d'une cellule.
+
+\section{Ce qui pèse dans le score}
+
+\subsection*{Question}
+La métrique est une MAE moyennée par cellule. Quels horizons et quelles cellules comptent vraiment ?
+
+\subsection*{Méthode}
+On reproduit le protocole officiel (une origine et une cible toutes les $8$ lignes) sur tout le train, et on donne à
+chaque paire son poids réel dans la MAE macro : $1 / (N \times |P_c|)$, où $N$ est le nombre de cellules et $|P_c|$ le
+nombre de paires de la cellule.
+
+\fig{5_poids_dans_le_score.png}{1}{À gauche : nombre de paires par cellule selon sa longueur. À droite : part des
+horizons, en comptant chaque paire pareil (gris) ou avec son poids réel dans la métrique (rouge).}
+
+\subsection*{Observations}
+\begin{itemize}
+  \item Le protocole produit $2{,}1$ millions de paires. Une cellule de longueur $T$ en produit environ $(T/8)^2/2$ :
+    de $10$ à $170\,000$ selon la cellule.
+  \item En comptant chaque paire pareil, les horizons de plus de $300$ EFC représenteraient $72\,\%$ des paires. Avec le
+    poids réel, ils ne pèsent que $41\,\%$ du score : la macro-moyenne redonne du poids aux cellules courtes, donc aux
+    courts horizons. L'horizon médian pondéré est de $227$ EFC.
+\end{itemize}
+
+\subsection*{Utilisation}
+\begin{itemize}
+  \item À l'entraînement, il faut \emph{pondérer chaque paire par $1/|P_c|$}, comme la métrique. Sinon, les quelques
+    cellules très longues, qui fournissent la majorité des paires, dominent l'apprentissage.
+  \item Courts et longs horizons comptent tous les deux. Les erreurs sont bien plus grandes à long terme, mais une
+    bonne précision à court terme (où la pente locale est très efficace) rapporte déjà beaucoup.
+\end{itemize}
+
+\section{Prédire tôt}
+
+\subsection*{Question}
+C'est la question centrale de Daher : peut-on prédire la durée de vie d'une cellule avec peu de données ? Ici, on se
+demande si les $100$ premiers EFC suffisent à annoncer quand la cellule passera sous $80\,\%$.
+
+\subsection*{Méthode}
+Pour chaque cellule, on calcule la pente sur les check-ups des $100$ premiers EFC, et l'EFC auquel le SoH passe sous
+$80\,\%$. Les cellules qui ne l'ont pas atteint sont tracées en cercles vides : leur dernier EFC n'est qu'une borne
+inférieure.
+
+\fig{8_prediction_precoce.png}{0.75}{Pente de début de vie et EFC de passage sous $80\,\%$ (échelles logarithmiques).}
+
+\subsection*{Observations}
+\begin{itemize}
+  \item Le lien est fort : corrélation de Spearman de $-0{,}78$ sur les $125$ cellules ayant atteint $80\,\%$. Une
+    courte campagne d'essai donne déjà un bon ordre de grandeur de la durée de vie.
+  \item La dispersion reste importante : à pente égale, la durée de vie varie d'un facteur $3$ environ.
+  \item Pour les cellules les plus rapides, $100$ EFC représentent une bonne partie de leur vie : la prédiction y est
+    moins \og précoce \fg{} qu'elle n'en a l'air.
+\end{itemize}
+
+\subsection*{Utilisation}
+C'est le point de départ de l'étude sur la quantité de données. On peut entraîner le modèle en ne gardant que les
+$100$, $200$ ou $400$ premiers EFC de chaque cellule d'entraînement, et mesurer combien on perd. La pente de début de
+vie, combinée aux conditions d'usage, devrait réduire la dispersion à pente égale.
+
+\section{En résumé}
+\begin{itemize}
+  \item Avec la pondération macro, les courts horizons pèsent plus de la moitié du score.
+  \item À l'entraînement, pondérer chaque paire par l'inverse du nombre de paires de sa cellule.
+  \item La pente des $100$ premiers EFC annonce bien la fin de vie : c'est une réponse partielle, et encourageante, à la
+    question de Daher.
+\end{itemize}
+
+% ============================================================================
+%  Chapitre 6
+% ============================================================================
+\chapter{Des analyses au modèle}
+
+Ce dernier chapitre rassemble ce que les analyses imposent au modèle, compare les familles d'algorithmes possibles,
+et conclut sur la plus adaptée.
+
+\section{Ce que les données imposent}
+
+Chaque analyse se traduit en une contrainte pour le modèle.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{p{5.6cm} p{10.8cm}}
+  \toprule
+  \textsc{constat} & \textsc{conséquence pour le modèle} \\
+  \midrule
+  SoH non stationnaire, dernière mesure très informative &
+    prédire la \emph{chute} depuis le dernier check-up, pas le niveau \\
+  La pente passée classe bien les cellules mais surestime le futur &
+    partir de la pente récente et apprendre une \emph{correction} selon l'horizon \\
+  Vitesse en U, genou sous $75\,\%$ environ &
+    donner la position sur la courbe : SoH actuel, perte cumulée, accélération récente \\
+  Cellules rapides presque sans historique &
+    pouvoir prédire à partir des seules conditions d'usage (a priori de population) \\
+  Trois types de cellules &
+    normaliser par la capacité ; valider en leave-one-domain-out \\
+  Conditions fixes, en paliers, avec interactions &
+    un modèle qui gère seuils et interactions sans hypothèse de linéarité \\
+  Variables redondantes ou bruitées &
+    sélectionner une variable par groupe, écarter le bruit de tranche \\
+  $131$ cellules seulement &
+    peu de paramètres, forte régularisation, validation par cellules entières \\
+  MAE macro par cellule &
+    perte $L^1$, paires pondérées par $1/|P_c|$ \\
+  Jury : explicabilité, coût de calcul, environnement &
+    un modèle léger, dont on peut expliquer chaque prédiction \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\section{Les familles de modèles candidates}
+
+\subsection{Les règles simples}
+
+La persistance et la pente locale ne demandent aucun apprentissage. Elles servent de référence : sur nos validations,
+$11{,}1$ et $9{,}9$ points de MAE macro. Elles exploitent le dernier check-up et la pente récente, mais rien d'autre.
+
+\subsection{Les modèles semi-physiques}
+
+On choisit une forme de courbe inspirée des mécanismes, par exemple
+\[
+  \SoH(e) = s_0 - a\sqrt{e} - b\,e - c\,\exp\Bigl(\frac{e - e_{\mathrm{genou}}}{\tau}\Bigr),
+\]
+et on ajuste ses paramètres sur les check-ups passés de la cellule. Chaque paramètre a un sens (la SEI, l'usure en
+cyclage, le genou) et le modèle demande très peu de données. En revanche, avec deux ou trois check-ups, l'ajustement
+est mal posé, et le genou est presque impossible à situer tant qu'il n'a pas commencé.
+
+\subsection{Les modèles hiérarchiques bayésiens}
+
+C'est la version \og population + cellule \fg{} du modèle précédent. Les paramètres de chaque cellule sont tirés d'une
+loi commune, apprise sur toutes les cellules, éventuellement en fonction des conditions d'usage. Une cellule sans
+historique reçoit les paramètres typiques de sa catégorie ; à mesure que les check-ups arrivent, ses paramètres
+s'écartent de la population. C'est exactement le comportement voulu, avec en prime une incertitude. Mais c'est plus
+long à mettre en place et à régler en un week-end.
+
+\rappel[Processus gaussiens]{%
+Un processus gaussien est une loi sur des fonctions : il donne, en chaque point, une prédiction et une incertitude.
+On pourrait modéliser le SoH d'une cellule comme une tendance paramétrique plus un processus gaussien. C'est une
+variante du modèle bayésien, élégante mais coûteuse à régler avec des courbes aussi différentes.}
+
+\subsection{Le gradient boosting sur des paires}
+
+On construit un jeu de paires (origine, cible) comme le protocole officiel, chaque paire étant décrite par des
+variables calculées uniquement à partir du passé, et on entraîne un gradient boosting d'arbres (LightGBM, par exemple)
+à prédire la chute de SoH, ou mieux, la correction de pente.
+
+\rappel[Boosting]{%
+Le boosting construit des arbres en séquence, chacun corrigeant les erreurs des précédents en suivant le gradient de la
+perte. Il gère naturellement les variables à seuils, les interactions et les valeurs manquantes, et il est rapide.}
+
+Ses atouts correspondent presque point par point au tableau précédent : perte $L^1$ et poids par paire, interactions
+entre conditions, contrainte de monotonie possible sur l'horizon, régression quantile pour l'incertitude, explications
+par les valeurs SHAP. Son défaut : il n'extrapole pas. Il ne peut pas prédire une situation plus extrême que celles vues
+à l'entraînement, ce qui compte pour les très grands horizons et pour un nouveau type de cellule.
+
+\subsection{Les réseaux de neurones récurrents}
+
+Un GRU ou un Transformer lit directement la séquence des lignes. C'est l'approche déjà suivie par Daher, et celle de la
+baseline \texttt{gru\_simple}. Avec $131$ cellules, il y a peu de diversité pour apprendre une représentation : le risque
+de surapprentissage est élevé, l'entraînement plus coûteux, et les prédictions difficiles à expliquer. De plus, on a vu
+que les conditions sont presque constantes dans une cellule : lire la séquence complète apporte peu par rapport à
+quelques résumés bien choisis.
+
+\rappel[Réseaux récurrents]{%
+Un réseau récurrent applique le même réseau à chaque pas de temps et transporte un état caché qui résume le passé. Ses
+portes (GRU, LSTM) lui permettent de garder une information longtemps. Il brille quand la séquence contient des motifs
+riches et qu'on a beaucoup de séquences.}
+
+\subsection{Comparaison}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{l c c c c c c}
+  \toprule
+   & \textsc{peu de} & \textsc{cellule} & \textsc{correction} & \textsc{conditions} & \textsc{explica-} & \textsc{coût} \\
+   & \textsc{données} & \textsc{sans passé} & \textsc{de pente} & \textsc{d'usage} & \textsc{bilité} & \\
+  \midrule
+  règles simples & $+ +$ & $-$ & $-$ & $-$ & $+ +$ & $+ +$ \\
+  semi-physique par cellule & $+ +$ & $-$ & $+$ & $-$ & $+ +$ & $+ +$ \\
+  hiérarchique bayésien & $+ +$ & $+ +$ & $+$ & $+$ & $+ +$ & $+$ \\
+  boosting sur paires & $+$ & $+$ & $+ +$ & $+ +$ & $+$ & $+ +$ \\
+  GRU / Transformer & $-$ & $+$ & $+$ & $+$ & $-$ & $-$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+\legende{Évaluation qualitative, fondée sur les analyses de ce document ($+ +$ : très adapté, $-$ : peu adapté).}
+
+\section{Le modèle recommandé}
+
+\subsection{Un modèle hybride : pente ancrée et correction apprise}
+
+Les analyses convergent vers une architecture en deux étages.
+\begin{enumerate}
+  \item \emph{Une prédiction de référence, physique et sans apprentissage} : on part du dernier check-up $(e^\star,
+    s^\star)$ et d'une pente de référence $r_0$. C'est la pente récente de la cellule si elle a au moins trois
+    check-ups, sinon la pente typique des cellules d'entraînement de conditions semblables.
+  \item \emph{Une correction apprise par gradient boosting} : un modèle $g$ prédit le logarithme du rapport entre la
+    pente réellement observée et la pente de référence, en fonction de l'horizon et des variables de la cellule.
+\end{enumerate}
+La prédiction finale s'écrit
+\[
+  \hat{s}_t = s^\star - r_0 \cdot \exp\bigl(g(x, h)\bigr) \cdot (e_t - e^\star),
+  \qquad h = e_t - e^\star.
+\]
+
+Ce choix reprend les forces de chaque famille. L'ancrage sur la dernière mesure et la pente de référence apportent la
+robustesse des règles simples, qui font déjà $9{,}9$ points. Le boosting n'a plus qu'à apprendre une \emph{correction}
+proche de $0$, ce qui demande bien moins de données que d'apprendre toute la courbe. Et si le boosting se trompe, ou
+voit une situation inconnue, la prédiction retombe naturellement sur la référence physique.
+
+\subsection{Les variables}
+
+Toutes sont calculées sur l'historique jusqu'à l'origine.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{l p{11cm}}
+  \toprule
+  \textsc{famille} & \textsc{variables} \\
+  \midrule
+  horizon & $h = e_t - e^\star$, ancienneté du dernier check-up $e_o - e^\star$ \\
+  position sur la courbe & $s^\star$, perte totale $100 - s^\star$, $e^\star$, nombre de check-ups \\
+  dynamique & pentes sur les $2$, $3$ et $4$ derniers check-ups, accélération (pente récente / pente ancienne) \\
+  conditions & médianes hors check-up de la température, du SoC, de l'amplitude de SoC, du C-rate ; part du temps à
+    froid \\
+  indicateurs de santé & évolution récente de la tension moyenne, de son écart-type et du C-rate \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{L'entraînement et la prédiction}
+
+\begin{algo}{Entraînement du modèle hybride}
+  \Require cellules d'entraînement, pas $8$ du protocole
+  \Ensure modèle de correction $g$
+  \For{chaque cellule $c$, chaque origine $o$, chaque cible $t > o$}
+    \State calculer les variables $x$ sur les lignes $1, \dots, o$ \Comment{jamais au-delà de $o$}
+    \State $r_0 \gets$ pente de référence à l'origine $o$
+    \State $r_{\mathrm{obs}} \gets (s^\star - s_t) / (e_t - e^\star)$ \Comment{pente réellement observée}
+    \State ajouter la paire $(x, h) \mapsto \log(r_{\mathrm{obs}} / r_0)$, de poids $1/|P_c|$
+  \EndFor
+  \State entraîner $g$ (gradient boosting, perte $L^1$, poids par paire)
+  \State \Return $g$
+\end{algo}
+
+À la prédiction, on calcule les mêmes variables sur \texttt{history\_df}, puis on applique la formule. Une seule
+fonction de calcul des variables, utilisée à l'entraînement comme dans \texttt{predict}, garantit qu'il n'y a pas de
+fuite d'information. Avant le premier check-up (cas absent du train, mais prévu par la documentation), on prend
+$s^\star = 100$, $e^\star = 0$ et la pente de population.
+
+Deux détails sont à régler en validation : les pentes observées très faibles ou négatives rendent le logarithme
+instable (on borne $r_{\mathrm{obs}}$ par une petite valeur positive), et il faut vérifier que la perte $L^1$ sur le
+log-rapport se traduit bien par une bonne MAE sur le SoH. Si ce n'est pas le cas, on entraîne directement sur la chute
+de SoH, avec $r_0 \cdot h$ comme variable.
+
+\subsection{La validation}
+
+\begin{itemize}
+  \item Un GroupKFold à $5$ blocs de cellules, avec le protocole officiel, pour régler les hyperparamètres.
+  \item Un leave-one-domain-out, pour mesurer le transfert vers un type de cellule inconnu.
+  \item Les références à battre : $11{,}1$ (persistance) et $9{,}9$ (pente locale).
+  \item Une étude de la quantité de données : apprentissage sur $10$, $20$, $40$, $80$ cellules, ou sur les seuls
+    premiers EFC de chaque cellule.
+\end{itemize}
+
+\subsection{Les extensions possibles}
+
+\begin{itemize}
+  \item \emph{L'incertitude} : entraîner aussi les quantiles $10\,\%$ et $90\,\%$ de la correction, pour afficher un
+    intervalle dans l'interface et estimer une RUL prudente.
+  \item \emph{Le genou} : si la correction ne suffit pas à l'anticiper, ajouter un classifieur \og le genou
+    commence-t-il dans les $h$ prochains EFC ? \fg{}, dont la probabilité devient une variable.
+  \item \emph{La référence} : remplacer la pente locale par un ajustement semi-physique par cellule, ou par un modèle
+    hiérarchique bayésien si le temps le permet.
+\end{itemize}
+
+\section{Conclusion}
+
+Les données de ce challenge sont peu nombreuses ($131$ cellules, trois types), très structurées (des conditions fixées
+par protocole, une forme de courbe commune), et la grandeur à prédire n'est mesurée que de temps en temps. Dans ce
+contexte, un gros modèle de séquence a peu à gagner et beaucoup à perdre.
+
+Le modèle le plus adapté est un \emph{modèle hybride} : une prédiction de référence ancrée sur le dernier check-up et la
+pente récente, corrigée par un \emph{gradient boosting} entraîné sur des paires (origine, cible) pondérées comme la
+métrique. Il exploite tout ce que les analyses ont montré : l'information de la dernière mesure, la persistance de la
+vitesse à court terme, sa correction à long terme, et l'effet des conditions d'usage quand l'historique manque. Il est
+léger, rapide à entraîner, et chacune de ses prédictions s'explique : une pente de référence, puis une correction dont
+on peut montrer les causes. Ce sont précisément les qualités que le jury évalue en plus du score.
+
+\end{document}

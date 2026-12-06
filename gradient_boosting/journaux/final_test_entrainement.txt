@@ -1,0 +1,12 @@
+105 cellules d'entraînement
+foret : modèle 1/5, 252506 couples, 26 s
+foret : modèle 2/5, 264482 couples, 53 s
+foret : modèle 3/5, 258409 couples, 79 s
+foret : modèle 4/5, 263291 couples, 108 s
+foret : modèle 5/5, 250297 couples, 133 s
+foret : écart numpy / LightGBM = 3.13e-13
+foret_seul : modèle 1/3, 307623 couples, 180 s
+foret_seul : modèle 2/3, 307623 couples, 212 s
+foret_seul : modèle 3/3, 307623 couples, 245 s
+foret_seul : écart numpy / LightGBM = 1.28e-13
+soumission écrite dans /Users/leperegabin/Desktop/ia_pau/gradient_boosting/essai_local/final

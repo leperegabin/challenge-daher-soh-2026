@@ -1,0 +1,204 @@
+{
+ "soumission": "essai_local/final",
+ "numpy": "2.5.5",
+ "pandas": "3.1.2",
+ "cas_limites": {
+  "lignes_cellule": 4778,
+  "une seule ligne": {
+   "ok": true,
+   "min": 82.49903209732653,
+   "max": 98.42964218352905,
+   "non_croissant": true
+  },
+  "aucune cible": {
+   "ok": true,
+   "min": null,
+   "max": null,
+   "non_croissant": true
+  },
+  "aucun check-up connu": {
+   "ok": true,
+   "min": 93.71809120250003,
+   "max": 96.49039660942589,
+   "non_croissant": true
+  },
+  "colonnes objet et None": {
+   "ok": true,
+   "min": 94.72809919987428,
+   "max": 96.50428164808842,
+   "non_croissant": true
+  },
+  "domaine inconnu (4 Ah)": {
+   "ok": true,
+   "min": 88.57372640763562,
+   "max": 93.27864037637957,
+   "non_croissant": true
+  },
+  "cibles désordonnées": {
+   "ok": true,
+   "min": 89.52664500403104,
+   "max": 93.2289538908362,
+   "non_croissant": true
+  },
+  "cible avant le dernier CU": {
+   "ok": true,
+   "min": 93.42432751410752,
+   "max": 93.55753912331238,
+   "non_croissant": true
+  },
+  "horizon très long": {
+   "ok": true,
+   "min": 36.46802503820746,
+   "max": 54.89983707220013,
+   "non_croissant": true
+  },
+  "cellule calendaire simulée": {
+   "ok": true,
+   "min": 89.55733207060953,
+   "max": 91.50099307651303,
+   "non_croissant": true
+  },
+  "check-up qui disparaît": {
+   "ok": true,
+   "min": 47.743968966382205,
+   "max": 47.743968966382205,
+   "non_croissant": true
+  },
+  "capteurs manquants": {
+   "ok": true,
+   "min": 91.95997036624937,
+   "max": 93.22897657986941,
+   "non_croissant": true
+  },
+  "colonnes dans un autre ordre": {
+   "ok": true,
+   "min": 91.96222454374377,
+   "max": 93.2289538908362,
+   "non_croissant": true
+  },
+  "has_cu booléen": {
+   "ok": true,
+   "min": 93.2289538908362,
+   "max": 93.2289538908362,
+   "non_croissant": true
+  },
+  "temps_historique_complet_ms": 10.416891798377037
+ },
+ "cas_limites_cellule": "cell_d7eb201539aba98b",
+ "cas_limites_courte": {
+  "lignes_cellule": 39,
+  "une seule ligne": {
+   "ok": true,
+   "min": 73.1472434805886,
+   "max": 96.25981478145249,
+   "non_croissant": true
+  },
+  "aucune cible": {
+   "ok": true,
+   "min": null,
+   "max": null,
+   "non_croissant": true
+  },
+  "aucun check-up connu": {
+   "ok": true,
+   "min": 69.65177975718895,
+   "max": 82.37536597866955,
+   "non_croissant": true
+  },
+  "colonnes objet et None": {
+   "ok": true,
+   "min": 67.57458960452804,
+   "max": 80.27723511049872,
+   "non_croissant": true
+  },
+  "domaine inconnu (4 Ah)": {
+   "ok": true,
+   "min": 79.0503919399085,
+   "max": 92.35683702206958,
+   "non_croissant": true
+  },
+  "cibles désordonnées": {
+   "ok": true,
+   "min": 59.33545895926776,
+   "max": 80.21979960173128,
+   "non_croissant": true
+  },
+  "cible avant le dernier CU": {
+   "ok": true,
+   "min": 83.8752914993461,
+   "max": 88.72221765075182,
+   "non_croissant": true
+  },
+  "horizon très long": {
+   "ok": true,
+   "min": 30.0,
+   "max": 30.0,
+   "non_croissant": true
+  },
+  "cellule calendaire simulée": {
+   "ok": true,
+   "min": 84.98015142153812,
+   "max": 87.86369640476636,
+   "non_croissant": true
+  },
+  "check-up qui disparaît": {
+   "ok": true,
+   "min": 80.21979960173124,
+   "max": 80.21979960173124,
+   "non_croissant": true
+  },
+  "capteurs manquants": {
+   "ok": true,
+   "min": 67.85211439904984,
+   "max": 80.48165122365573,
+   "non_croissant": true
+  },
+  "colonnes dans un autre ordre": {
+   "ok": true,
+   "min": 67.6332582201194,
+   "max": 80.21979960173128,
+   "non_croissant": true
+  },
+  "has_cu booléen": {
+   "ok": true,
+   "min": 80.21979960173124,
+   "max": 80.21979960173124,
+   "non_croissant": true
+  },
+  "temps_historique_complet_ms": 4.271908401278779
+ }
+}
+cell_38cc87db8b589c1b {'couples': 136, 'couples_differents': 0, 'ecart_max': 4.263256414560601e-14, 'part_seul': 0.0}
+cell_cb39a47217e9a886 {'couples': 6216, 'couples_differents': 0, 'ecart_max': 0.0005878290529892638, 'part_seul': 0.6734234234234234}
+cell_1edf16a9dbf36e5d {'couples': 10, 'couples_differents': 0, 'ecart_max': 0.0, 'part_seul': 0.6}
+cell_aa082d928e6a3706 {'couples': 91, 'couples_differents': 0, 'ecart_max': 1.4210854715202004e-14, 'part_seul': 0.0}
+cell_13132616028aece6 {'couples': 16290, 'couples_differents': 0, 'ecart_max': 0.0, 'part_seul': 0.0}
+cell_65ae861e8c027f55 {'couples': 1770, 'couples_differents': 0, 'ecart_max': 1.4210854715202004e-14, 'part_seul': 0.0}
+cell_d8abd4555c696fdc {'couples': 31878, 'couples_differents': 0, 'ecart_max': 0.0, 'part_seul': 0.0}
+cell_a9b3959b64321819 {'couples': 27729, 'couples_differents': 0, 'ecart_max': 0.0, 'part_seul': 0.9915251181073966}
+cell_c4769db277d89264 {'couples': 5356, 'couples_differents': 0, 'ecart_max': 0.0, 'part_seul': 0.0}
+cell_6063ccc53b6575f4 {'couples': 33153, 'couples_differents': 0, 'ecart_max': 7.105427357601002e-15, 'part_seul': 0.0}
+cell_d73432d8b5c0d59a {'couples': 2211, 'couples_differents': 0, 'ecart_max': 2.842170943040401e-14, 'part_seul': 0.0}
+cell_ce04e4db1959e2c3 {'couples': 378, 'couples_differents': 0, 'ecart_max': 0.0, 'part_seul': 0.0}
+cell_cca3c23ed6a8ec15 {'couples': 18915, 'couples_differents': 0, 'ecart_max': 7.105427357601002e-15, 'part_seul': 0.0}
+cell_fbbc9e35cef526ff {'couples': 23005, 'couples_differents': 0, 'ecart_max': 7.105427357601002e-15, 'part_seul': 0.0}
+cell_cf625b9781703f1d {'couples': 18145, 'couples_differents': 0, 'ecart_max': 2.842170943040401e-14, 'part_seul': 0.0}
+cell_06250649729221bd {'couples': 7021, 'couples_differents': 0, 'ecart_max': 0.0, 'part_seul': 0.0}
+cell_8d7f00ba989b6c30 {'couples': 5460, 'couples_differents': 0, 'ecart_max': 0.0, 'part_seul': 0.0}
+cell_ea0649d036d6f917 {'couples': 10296, 'couples_differents': 0, 'ecart_max': 0.0, 'part_seul': 0.0}
+cell_3ead843e02cb552d {'couples': 33930, 'couples_differents': 0, 'ecart_max': 0.0, 'part_seul': 0.0}
+cell_d7eb201539aba98b {'couples': 178503, 'couples_differents': 0, 'ecart_max': 4.263256414560601e-14, 'part_seul': 0.0}
+cell_f074fffa62738043 {'couples': 325, 'couples_differents': 0, 'ecart_max': 2.842170943040401e-14, 'part_seul': 0.0}
+cell_33425dd7eb80c120 {'couples': 11628, 'couples_differents': 0, 'ecart_max': 2.842170943040401e-14, 'part_seul': 0.0}
+cell_39af0de6bdbf30c0 {'couples': 13695, 'couples_differents': 0, 'ecart_max': 1.4210854715202004e-14, 'part_seul': 0.9879518072289156}
+cell_4d0e14edd6aac01d {'couples': 10585, 'couples_differents': 0, 'ecart_max': 0.0, 'part_seul': 0.0}
+cell_cae45bb28681593f {'couples': 86736, 'couples_differents': 0, 'ecart_max': 0.0, 'part_seul': 0.0}
+cell_6b2aee2e53dd520d {'couples': 3486, 'couples_differents': 0, 'ecart_max': 7.105427357601002e-15, 'part_seul': 0.0}
+{
+ "cellules": 26,
+ "couples": 546948,
+ "couples_differents": 0,
+ "ecart_max_serveur_entrainement": 0.0005878290529892638,
+ "temps_serveur_s": 275.9032455429988,
+ "detail": "..."
+}

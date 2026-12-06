@@ -1,0 +1,792 @@
+% !TEX program = lualatex
+% ============================================================================
+%  Data Challenge 2026 — Daher : prévoir le vieillissement des batteries
+%  Guide d implémentation : le modèle hybride avec LightGBM (algorithmes seulement)
+%  Compilation : LuaLaTeX (deux passes), depuis le dossier gradient_boosting/
+%  Aucun code : uniquement des algorithmes et des tableaux
+% ============================================================================
+\documentclass[11pt,a4paper,oneside]{book}
+
+\usepackage[a4paper, top=2cm, bottom=2cm, left=1.7cm, right=1.7cm]{geometry}
+\usepackage{fontspec}
+\usepackage[french]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{unicode-math}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,calc,angles,quotes,arrows.meta,decorations.pathreplacing,positioning}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots,fillbetween}
+\usepackage{needspace}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{parskip}
+\usepackage{multicol}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{hyperref}
+
+% ----------------------------------------------------------------------------
+%  Couleurs et polices (identiques au cours)
+% ----------------------------------------------------------------------------
+\definecolor{accent}{HTML}{B4462E}
+\definecolor{encre}{HTML}{23252B}
+\definecolor{gris}{HTML}{8C857A}
+\definecolor{darkgreen}{RGB}{0,100,0}
+% Une couleur par domaine (corpus)
+\definecolor{domA}{HTML}{B4462E}
+\definecolor{domB}{HTML}{2E6FB4}
+\definecolor{domC}{HTML}{5B8C3A}
+\definecolor{violet}{HTML}{7A4FA0}
+
+\IfFontExistsTF{EBGaramond-Regular.otf}
+  {\setmainfont{EBGaramond}[Extension=.otf, UprightFont=*-Regular,
+     ItalicFont=*-Italic, BoldFont=*-SemiBold, BoldItalicFont=*-SemiBoldItalic,
+     Numbers=OldStyle]
+   \newfontfamily\chiffres{EBGaramond}[Extension=.otf, UprightFont=*-SemiBold,
+     Numbers=Lining]}
+  {\setmainfont{EB Garamond}[Numbers=OldStyle, BoldFont={* SemiBold}]
+   \newfontfamily\chiffres{EB Garamond SemiBold}[Numbers=Lining]}
+
+\IfFontExistsTF{Garamond-Math.otf}
+  {\setmathfont{Garamond-Math.otf}[StylisticSet={7,9}]}
+  {\setmathfont{Latin Modern Math}}
+
+\color{encre}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.3em}
+\linespread{1.04}
+\setlength{\emergencystretch}{2.5em}
+
+\hypersetup{colorlinks=true, linkcolor=encre, citecolor=green, urlcolor=accent}
+
+% Style commun des graphiques
+\pgfplotsset{
+  cours/.style={
+    axis lines=left, axis line style={encre, thick, -{Stealth}},
+    tick style={encre}, tick label style={font=\footnotesize},
+    label style={font=\small}, title style={font=\small\itshape},
+    grid=major, grid style={gris!25, very thin},
+    legend style={font=\footnotesize, draw=none, fill=white, fill opacity=0.85, text opacity=1},
+    legend cell align=left,
+    every axis plot/.append style={line join=round},
+    /pgf/number format/use comma, /pgf/number format/1000 sep={\,}},
+}
+
+% ----------------------------------------------------------------------------
+%  En-têtes et pieds de page
+% ----------------------------------------------------------------------------
+\pagestyle{fancy}
+\setlength{\headheight}{14pt}
+\fancyhf{}
+\newcommand{\piedDePage}{%
+  \fancyfoot[L]{\small\color{gris}gabin.lepere.pro@gmail.com}%
+  \fancyfoot[C]{\small\color{gris}\chiffres\thepage}%
+  \fancyfoot[R]{\small\color{gris}\textsc{G.~Lepere}}}
+\piedDePage
+\fancyhead[L]{\small\color{gris}\itshape\nouppercase{\leftmark}}
+\fancyhead[R]{\small\color{gris}Data Challenge Daher \textperiodcentered{} 2026}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{gris!50}\hrule width\headwidth height\headrulewidth}}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \piedDePage
+  \renewcommand{\headrulewidth}{0pt}}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+
+\newcommand{\capsesp}[1]{%
+  {\footnotesize\addfontfeature{LetterSpace=14}\MakeUppercase{#1}}}
+
+% Rappel de cours :  \rappel[Titre]{Texte}
+\newtcolorbox{rappelbox}{enhanced, breakable, sharp corners,
+  colback=accent!5, colframe=accent, boxrule=0pt, leftrule=1.5pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt}
+
+\newcommand{\rappel}[2][]{%
+  \par\vspace{1.3em}%
+  \begin{rappelbox}
+    \noindent{\color{accent}\capsesp{Rappel du cours}}%
+    \if\relax\detokenize{#1}\relax\else
+      \hspace{0.5em}{\color{accent!45}\textbullet}\hspace{0.5em}{\large\itshape #1}%
+    \fi
+    \par\vspace{0.1em}%
+    #2
+  \end{rappelbox}}
+
+% Mise en perspective :  \prolongement[Titre]{Texte}
+\newtcolorbox{prolongementbox}{enhanced, breakable, sharp corners,
+  colback=gris!8, colframe=gris!60, boxrule=0pt, leftrule=1.5pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt}
+
+\newcommand{\prolongement}[2][]{%
+  \par\vspace{1.3em}%
+  \begin{prolongementbox}
+    \noindent{\color{gris}\capsesp{Pour aller plus loin}}%
+    \if\relax\detokenize{#1}\relax\else
+      \hspace{0.5em}{\color{gris!60}\textbullet}\hspace{0.5em}{\large\itshape #1}%
+    \fi
+    \par\vspace{0.1em}%
+    #2
+  \end{prolongementbox}}
+
+% Point d'attention :  \attention[Titre]{Texte}
+\newtcolorbox{attentionbox}{enhanced, breakable, sharp corners,
+  colback=domB!5, colframe=domB, boxrule=0pt, leftrule=1.5pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt}
+
+\newcommand{\attention}[2][]{%
+  \par\vspace{1.3em}%
+  \begin{attentionbox}
+    \noindent{\color{domB}\capsesp{Attention}}%
+    \if\relax\detokenize{#1}\relax\else
+      \hspace{0.5em}{\color{domB!45}\textbullet}\hspace{0.5em}{\large\itshape #1}%
+    \fi
+    \par\vspace{0.1em}%
+    #2
+  \end{attentionbox}}
+
+% Code Python :  \begin{codebox} ... \end{codebox}
+\newtcolorbox{codebox}{enhanced, breakable, sharp corners,
+  colback=gris!6, colframe=gris!60, boxrule=0pt, leftrule=1.5pt,
+  left=10pt, right=10pt, top=4pt, bottom=4pt, fontupper=\small}
+
+% Énoncés :  \enonce{Définition}{Titre facultatif}{Texte}
+\newtcolorbox{enoncebox}{enhanced, breakable, sharp corners,
+  colback=accent!5, colframe=accent, boxrule=0pt, leftrule=1.5pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt}
+
+\newcommand{\enonce}[3]{%
+  \par\vspace{0.8em}%
+  \begin{enoncebox}
+    \noindent{\color{accent}\capsesp{#1}}%
+    \if\relax\detokenize{#2}\relax\else
+      \hspace{0.5em}{\color{accent!45}\textbullet}\hspace{0.5em}{\large\itshape #2}%
+    \fi
+    \par\vspace{0.1em}%
+    #3
+  \end{enoncebox}\par\vspace{0.3em}}
+
+% Légende de figure discrète
+\newcommand{\legende}[1]{\par\vspace{0.2em}{\centering\small\color{gris}\itshape #1\par}\vspace{0.6em}}
+
+% ----------------------------------------------------------------------------
+%  Mise en forme du livre
+% ----------------------------------------------------------------------------
+\setcounter{secnumdepth}{0}
+\setcounter{tocdepth}{0}
+
+\titleformat{\chapter}[display]{\color{encre}}
+  {{\color{gris!60}\titlerule[0.4pt]}\vspace{0.4em}%
+   \hfill{\color{accent!25}\chiffres\fontsize{60}{60}\selectfont\thechapter}%
+   \vspace{0.2em}{\color{gris!60}\titlerule[0.4pt]}}
+  {0.8em}{\fontsize{26}{30}\selectfont}
+  []
+\titlespacing*{\chapter}{0pt}{0pt}{1.6em}
+\titleformat{\section}{\large\scshape\color{accent}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.3em}
+\titleformat{\subsection}{\large\itshape\color{encre}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{1em}{0.2em}
+\let\sectionOrigine\section
+\renewcommand{\section}{\par\Needspace{10cm}\sectionOrigine}
+
+% Raccourcis mathématiques
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\SoH}{\mathrm{SoH}}
+\newcommand{\EFC}{\mathrm{EFC}}
+\newcommand{\MAE}{\mathrm{MAE}}
+
+% ----------------------------------------------------------------------------
+%  Algorithmes
+% ----------------------------------------------------------------------------
+\usepackage[noend]{algpseudocode}
+\algrenewcommand\algorithmicrequire{\textbf{Entrées :}}
+\algrenewcommand\algorithmicensure{\textbf{Sortie :}}
+\algrenewcommand\algorithmicfor{\textbf{pour}}
+\algrenewcommand\algorithmicforall{\textbf{pour tout}}
+\algrenewcommand\algorithmicdo{\textbf{faire}}
+\algrenewcommand\algorithmicwhile{\textbf{tant que}}
+\algrenewcommand\algorithmicif{\textbf{si}}
+\algrenewcommand\algorithmicthen{\textbf{alors}}
+\algrenewcommand\algorithmicelse{\textbf{sinon}}
+\algrenewcommand\algorithmicreturn{\textbf{renvoyer}}
+\algrenewcommand\algorithmicfunction{\textbf{fonction}}
+\algrenewcommand\alglinenumber[1]{{\color{gris}\footnotesize\chiffres #1}}
+\algrenewcommand{\algorithmiccomment}[1]{\hfill{\color{gris}\itshape #1}}
+\newcommand{\To}{\textbf{ à }}
+
+\newcounter{algo}[chapter]
+\renewcommand{\thealgo}{\thechapter.\arabic{algo}}
+\newenvironment{algo}[1]{%
+  \par\Needspace{8\baselineskip}\vspace{0.9em}%
+  \refstepcounter{algo}%
+  \noindent{\color{accent}\rule{\linewidth}{0.6pt}}\par\nobreak\vspace{0.15em}%
+  \noindent{\color{accent}\capsesp{Algorithme}\hspace{0.35em}{\chiffres\thealgo}}%
+  \hspace{0.5em}{\color{accent!45}\textbullet}\hspace{0.5em}{\itshape #1}\par\nobreak\vspace{0.05em}%
+  \noindent{\color{gris!60}\rule{\linewidth}{0.4pt}}\par\nobreak\vspace{-0.4em}%
+  \begin{algorithmic}[1]}
+  {\end{algorithmic}\par\vspace{0.1em}%
+  \noindent{\color{accent}\rule{\linewidth}{0.6pt}}\par\vspace{0.6em}}
+
+
+\begin{document}
+
+% ============================================================================
+%  Page de titre
+% ============================================================================
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+  \node[anchor=north west, align=left, text=encre]
+    at ([xshift=2.5cm, yshift=-7.5cm]current page.north west)
+    {\fontsize{40}{46}\selectfont Le modèle hybride\\[0.1em]
+     \fontsize{40}{46}\selectfont avec LightGBM};
+  \node[anchor=north west, align=left, text=gris]
+    at ([xshift=2.5cm, yshift=-11.3cm]current page.north west)
+    {\Large\itshape Algorithmes et hyperparamètres, étape par étape};
+  \draw[accent, line width=1.2pt]
+    ([xshift=2.5cm, yshift=-12.6cm]current page.north west) -- ++(3cm,0);
+  \begin{scope}[shift={([xshift=2.5cm, yshift=-20cm]current page.north west)}, x=1cm, y=1cm]
+    \draw[gris!50, thin] (0,0) -- (15.5,0);
+    \draw[gris!60, thin, dashed] (0,3.2) -- (15.5,3.2);
+    \foreach \i in {0,...,14}{
+      \pgfmathsetmacro{\yy}{3.2*(1-exp(-0.32*(\i+1)))}
+      \pgfmathsetmacro{\yp}{3.2*(1-exp(-0.32*\i))}
+      \draw[accent, line width=1.3pt] (\i,\yp) -- (\i,\yy) -- (\i+1,\yy);
+    }
+    \node[font=\footnotesize, text=gris, anchor=north west] at (0,-0.1) {premier arbre};
+    \node[font=\footnotesize, text=gris, anchor=north east] at (15.5,-0.1) {chaque arbre corrige les précédents};
+    \node[font=\footnotesize, text=gris, anchor=south east] at (15.5,3.25) {cible};
+  \end{scope}
+  \node[anchor=south west, align=left, text=gris]
+    at ([xshift=2.5cm, yshift=3cm]current page.south west)
+    {{\large\textsc{G.~Lepere}}\\[0.3em]
+     {\small gabin.lepere.pro@gmail.com}\\[0.3em]
+     {\small\chiffres 4--6 décembre 2026}};
+\end{tikzpicture}
+\end{titlepage}
+
+\tableofcontents
+
+% ============================================================================
+\chapter*{Comment lire ce document}
+\markboth{Comment lire ce document}{}
+
+Ce document décrit comment remplacer la forêt aléatoire par \emph{LightGBM}, une bibliothèque de gradient boosting, dans
+le modèle hybride. Il ne contient \textbf{aucun code} : chaque étape est donnée sous forme d'\emph{algorithme}, avec le
+nom des fonctions à appeler quand c'est utile. Le passage au Python est ton travail.
+
+Tout ce qui ne change pas par rapport à la forêt (les variables, les paires, la soumission) est décrit dans le document
+sur la forêt (\texttt{random\_forest/algo\_random\_forest.pdf}), noté \og RF \fg{} dans la suite. Le code correspondant y a été testé : on le réutilise.
+
+\attention[Rien n'a été exécuté]{%
+Les noms des paramètres et des fonctions ont été vérifiés dans LightGBM~4.7.0, mais aucun modèle n'a été entraîné.
+Ce document ne donne donc aucun score de LightGBM : les seuls chiffres sont ceux de la forêt, à battre.}
+
+Le plan : le chapitre~1 explique le gradient boosting et ce qui distingue LightGBM ; le chapitre~2 présente la
+bibliothèque et son installation ; le chapitre~3 les hyperparamètres ; le chapitre~4 les algorithmes, de la validation à
+la soumission ; le chapitre~5 les pièges.
+
+% ============================================================================
+\chapter{Le gradient boosting}
+% ============================================================================
+
+\section{Des petits arbres qui se corrigent}
+
+La forêt construit des arbres \emph{indépendants} et fait leur moyenne : elle réduit la variance. Le gradient boosting
+construit des arbres \emph{à la suite}, petits, chacun entraîné sur l'erreur qui reste après les précédents : il réduit
+le biais, pas à pas.
+
+On part d'une constante $F_0$. À l'étape $m$, on calcule le \emph{résidu} de chaque exemple, $y_i - F_{m-1}(x_i)$, on
+entraîne un petit arbre $T_m$ à le prédire, et on l'ajoute avec un \emph{taux d'apprentissage} $\nu$ :
+\[
+  F_m(x) = F_{m-1}(x) + \nu\, T_m(x), \qquad 0 < \nu \le 1 .
+\]
+Avec $\nu$ petit, chaque arbre ne corrige qu'une fraction de l'erreur : il faut plus d'arbres, mais le modèle
+généralise mieux.
+
+\rappel[Pourquoi \og gradient \fg{}]{%
+Pour une perte $L(y, F)$ quelconque, on remplace le résidu par $-\partial L / \partial F$ : chaque arbre fait un pas de
+descente de gradient dans l'espace des fonctions. Pour l'erreur quadratique, c'est exactement le résidu $y - F$. Pour
+l'erreur absolue, c'est $\operatorname{signe}(y - F)$ : chaque exemple pousse avec la même force, ce qui rend
+l'apprentissage insensible aux valeurs extrêmes.}
+
+\begin{algo}{Gradient boosting (principe)}
+\Require exemples $(x_i, y_i, w_i)$, perte $L$, nombre maximal d'arbres $M$, taux $\nu$, jeu d'arrêt
+\State $F_0 \gets$ la constante qui minimise la perte pondérée
+\For{$m = 1$ \To $M$}
+  \State $r_i \gets -\partial L(y_i, F)/\partial F$ en $F = F_{m-1}(x_i)$ \Comment{pseudo-résidus}
+  \State entraîner un petit arbre $T_m$ sur les $(x_i, r_i)$, avec les poids $w_i$
+  \State $F_m \gets F_{m-1} + \nu\, T_m$
+  \If{la perte sur le jeu d'arrêt n'a pas baissé depuis $k$ arbres} \State arrêter et garder le meilleur $m$ \EndIf
+\EndFor
+\end{algo}
+
+\begin{center}
+\small
+\begin{tabular}{p{3.2cm} p{6.2cm} p{6.6cm}}
+\toprule
+ & \textbf{Forêt aléatoire} & \textbf{Gradient boosting} \\
+\midrule
+Arbres & indépendants, profonds & à la suite, petits \\
+Combinaison & moyenne & somme pondérée par $\nu$ \\
+Trop d'arbres & sans danger & \textbf{surapprentissage} : il faut l'arrêt précoce \\
+Réglage & presque rien & plus sensible ; trois ou quatre paramètres comptent \\
+Extrapolation & impossible & impossible aussi : on garde le modèle hybride \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Le modèle hybride ne change pas (RF, chapitre~2) :
+$\widehat{\SoH} = s^\star - r_0\, e^{g(x,h)}\, h$. LightGBM n'apprend que la correction $g$, avec la même cible
+$y = \log\big(\max(r_\text{obs}, r_{\min}/10)/r_0\big)$ et les mêmes 25 variables.
+
+\section{Ce qui distingue LightGBM}
+
+\begin{itemize}
+  \item \textbf{Les histogrammes.} Avant l'entraînement, chaque variable est découpée en au plus 255 intervalles ; les
+    découpes ne sont cherchées qu'entre ces intervalles. C'est ce qui rend l'entraînement rapide.
+  \item \textbf{La croissance par feuille.} Un arbre classique grandit niveau par niveau. LightGBM découpe à chaque fois
+    \emph{la feuille qui fait le plus baisser la perte}, où qu'elle soit. À nombre de feuilles égal, les arbres sont
+    meilleurs, mais peuvent devenir très profonds d'un côté : c'est \texttt{num\_leaves} qui limite leur taille.
+  \item \textbf{Les valeurs manquantes.} À chaque découpe, LightGBM choisit de quel côté envoyer les \texttt{NaN}. Il n'y
+    a rien à remplacer.
+  \item \textbf{Les options en plus} par rapport à \texttt{scikit-learn} : tirage des lignes (\texttt{subsample}), arbres
+    à feuilles linéaires (\texttt{linear\_tree}), régularisations supplémentaires.
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[
+    n/.style={circle, draw=gris, fill=white, inner sep=1.6pt},
+    f/.style={rectangle, draw=accent, fill=accent!15, minimum size=5pt, inner sep=0pt},
+    level distance=0.75cm]
+  \begin{scope}
+    \node[n] {} [sibling distance=2cm]
+      child {node[n] {} [sibling distance=1cm] child {node[f] {}} child {node[f] {}}}
+      child {node[n] {} [sibling distance=1cm] child {node[f] {}} child {node[f] {}}};
+    \node[font=\footnotesize\itshape, text=gris] at (0,-2.2) {niveau par niveau : 4 feuilles};
+  \end{scope}
+  \begin{scope}[xshift=7cm]
+    \node[n] {} [sibling distance=1.6cm]
+      child {node[f] {}}
+      child {node[n] {} [sibling distance=1.2cm]
+        child {node[n] {} [sibling distance=0.8cm] child {node[f] {}} child {node[f] {}}}
+        child {node[f] {}}};
+    \node[font=\footnotesize\itshape, text=gris] at (0,-2.9) {par feuille (LightGBM) : 4 feuilles, plus profond};
+  \end{scope}
+\end{tikzpicture}
+\legende{Deux arbres de 4 feuilles. LightGBM découpe là où le gain est le plus grand.}
+\end{center}
+
+% ============================================================================
+\chapter{La bibliothèque}
+% ============================================================================
+
+\section{Installation}
+
+On travaille dans le dossier \texttt{gradient\_boosting/}, avec le même environnement que la forêt (RF, chapitre~2),
+auquel on ajoute \texttt{lightgbm==4.7.0}. Cette installation amène aussi \texttt{scipy} et \texttt{narwhals}. La
+licence de LightGBM est MIT : elle est autorisée par le règlement.
+
+\begin{center}
+\small
+\begin{tabular}{l l p{6.6cm}}
+\toprule
+\textbf{Librairie} & \textbf{Import} & \textbf{Rôle} \\
+\midrule
+lightgbm 4.7.0 & \texttt{import lightgbm as lgb} & le modèle \\
+scikit-learn 1.9.1 & \texttt{GroupKFold}, \texttt{GroupShuffleSplit} & découper les cellules (plus de forêt) \\
+numpy, pandas, joblib & comme pour la forêt & calculs, tableaux, sauvegarde \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\attention[Tester l'installation sur le modèle du serveur dès le début]{%
+Le serveur installe les dépendances avec \texttt{pip install --only-binary=:all:}, c'est-à-dire uniquement des paquets
+déjà compilés. LightGBM~4.7.0 en fournit pour toutes les versions de Python à partir de 3.10, mais sous Linux il exige
+une bibliothèque système récente (glibc~2.28 ou plus) et OpenMP (\texttt{libgomp}). On ne connaît pas le système du
+serveur : il faut donc lancer \texttt{evaluate\_submissions.py} (qui reproduit exactement cette installation) avec un
+premier modèle, même mauvais, \emph{dès le samedi}. Si l'installation échoue, le repli est
+\texttt{HistGradientBoostingRegressor} de \texttt{scikit-learn}, qui ne demande rien de plus.
+Sur ton Mac, si \texttt{import lightgbm} échoue, installer OpenMP avec \texttt{brew install libomp}.}
+
+\section{L'interface}
+
+LightGBM propose une interface \og à la \texttt{scikit-learn} \fg{}, la classe \texttt{lgb.LGBMRegressor}. Elle
+s'utilise comme la forêt : on crée l'objet avec ses hyperparamètres, puis \texttt{fit}, puis \texttt{predict}. Voici
+tout ce dont on aura besoin.
+
+\begin{center}
+\small
+\begin{tabular}{p{5.6cm} p{10.2cm}}
+\toprule
+\textbf{Appel} & \textbf{Rôle} \\
+\midrule
+\texttt{lgb.LGBMRegressor(**params)} & crée le modèle ; \texttt{params} est un dictionnaire d'hyperparamètres \\
+\texttt{fit(X, y, sample\_weight=w)} & entraîne ; \texttt{X} est un \texttt{DataFrame}, ses noms de colonnes sont gardés \\
+\quad\texttt{eval\_set=[(X\_B, y\_B)]} & jeu d'arrêt (une liste de couples) \\
+\quad\texttt{eval\_sample\_weight=[w\_B]} & poids du jeu d'arrêt (une liste aussi) \\
+\quad\texttt{callbacks=[...]} & fonctions appelées à chaque arbre : \texttt{lgb.early\_stopping(100)} pour l'arrêt
+  précoce, \texttt{lgb.log\_evaluation(0)} pour ne rien afficher \\
+\texttt{best\_iteration\_} & après l'arrêt précoce : le meilleur nombre d'arbres \\
+\texttt{predict(X)} & prédit ; après un arrêt précoce, utilise automatiquement les \texttt{best\_iteration\_} premiers
+  arbres \\
+\texttt{feature\_importances\_} & importance de chaque variable (nombre de découpes par défaut) \\
+\texttt{joblib.dump} / \texttt{joblib.load} & sauvegarde et rechargement, comme pour la forêt \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ============================================================================
+\chapter{Les hyperparamètres}
+% ============================================================================
+
+\section{Le couple taux d'apprentissage et nombre d'arbres}
+
+Diviser le taux $\nu$ par deux demande environ deux fois plus d'arbres, pour un modèle en général un peu meilleur. On
+fixe donc un taux petit ($0{,}05$), un nombre maximal d'arbres très large (\texttt{n\_estimators=5000}), et on laisse
+l'\emph{arrêt précoce} choisir le bon nombre.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[cours, width=11cm, height=5.2cm, xmin=0, xmax=1000, ymin=0, ymax=1.05,
+    xlabel={nombre d'arbres}, ylabel={perte}, yticklabels={}, legend pos=north east]
+  \addplot[domB, thick, domain=0:1000, samples=100] {0.15 + 0.85*exp(-x/120)};
+  \addlegendentry{entraînement}
+  \addplot[accent, very thick, domain=0:1000, samples=100] {0.32 + 0.68*exp(-x/140) + 0.00000025*x^2};
+  \addlegendentry{jeu d'arrêt (cellules non vues)}
+  \draw[gris, dashed] (axis cs:390,0) -- (axis cs:390,1.05);
+  \node[font=\footnotesize, text=gris, anchor=south west] at (axis cs:395,0.02) {\texttt{best\_iteration\_}};
+\end{axis}
+\end{tikzpicture}
+\legende{Schéma de principe (courbes idéalisées). Au-delà du meilleur nombre d'arbres, le modèle apprend le bruit des
+cellules d'entraînement.}
+\end{center}
+
+\attention[Le jeu d'arrêt doit être fait de cellules entières]{%
+Si le jeu d'arrêt contenait des paires de cellules vues à l'entraînement, sa perte continuerait de baisser trop
+longtemps et le modèle surapprendrait. On met donc de côté 20\,\% des \emph{cellules} d'entraînement pour l'arrêt
+(\texttt{GroupShuffleSplit}), jamais des lignes ou des paires tirées au hasard.}
+
+\section{Tableau des hyperparamètres}
+
+La colonne \og départ \fg{} donne la première configuration à essayer ; la dernière colonne dit quoi faire varier.
+
+\begin{center}
+\small
+\begin{tabular}{>{\ttfamily}p{3.2cm} c c p{8.4cm}}
+\toprule
+\normalfont\textbf{Paramètre} & \textbf{Défaut} & \textbf{Départ} & \textbf{Rôle, et effet si on l'augmente} \\
+\midrule
+\multicolumn{4}{l}{\emph{Apprentissage}} \\
+objective & regression & regression & la perte (voir plus bas) \\
+learning\_rate & 0,1 & 0,05 & part de chaque arbre ajoutée. Plus grand : plus rapide, moins bien généralisé \\
+n\_estimators & 100 & 5000 & nombre maximal d'arbres ; l'arrêt précoce s'arrête avant \\
+\midrule
+\multicolumn{4}{l}{\emph{Taille des arbres}} \\
+num\_leaves & 31 & 15 & nombre maximal de feuilles : \textbf{le} réglage de complexité. Plus grand : plus
+  d'interactions captées, plus de surapprentissage. Essayer 7, 15, 31 \\
+max\_depth & $-1$ & $-1$ & profondeur maximale ($-1$ : aucune). Garde-fou facultatif contre les arbres trop
+  déséquilibrés \\
+min\_child\_samples & 20 & 200 & nombre minimal de lignes par feuille. Plus grand : feuilles plus moyennées. Nos paires
+  sont très redondantes, d'où une valeur élevée. Essayer 50, 200, 500 \\
+min\_child\_weight & 0,001 & 0,001 & somme minimale des poids dans une feuille (voir le piège des poids, chapitre~5) \\
+\midrule
+\multicolumn{4}{l}{\emph{Régularisation et hasard}} \\
+reg\_lambda & 0 & 1 & pénalité L2 sur la valeur des feuilles : tire les corrections vers 0. Essayer 0, 1, 10 \\
+reg\_alpha & 0 & 0 & pénalité L1 ; peut mettre des feuilles exactement à 0. Secondaire \\
+min\_split\_gain & 0 & 0 & gain minimal pour accepter une découpe. Secondaire \\
+colsample\_bytree & 1 & 0,8 & part des variables tirées pour chaque arbre ; décorrèle les arbres \\
+subsample & 1 & 0,8 & part des lignes tirées pour chaque arbre \ldots \\
+subsample\_freq & 0 & 1 & \ldots{} et tous combien d'arbres on retire. \textbf{À 0, \texttt{subsample} n'a aucun
+  effet} \\
+\midrule
+\multicolumn{4}{l}{\emph{Divers}} \\
+max\_bin & 255 & 255 & nombre d'intervalles par variable ; à laisser \\
+random\_state & aucune & 0 & graine : rend les tirages reproductibles \\
+n\_jobs & tous & $-1$ & nombre de cœurs \\
+verbose & 1 & $-1$ & $-1$ supprime les messages de LightGBM \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{La perte}
+
+\begin{center}
+\small
+\begin{tabular}{>{\ttfamily}l p{12.4cm}}
+\toprule
+\normalfont\textbf{objective} & \textbf{Ce que le modèle apprend} \\
+\midrule
+regression & la \emph{moyenne} de la cible (erreur quadratique). Point de départ, comme la forêt. \\
+regression\_l1 & la \emph{médiane} (erreur absolue). Insensible aux valeurs extrêmes de la cible log-ratio (quand le SoH
+  remonte, $r_\text{obs}$ est coupé à $r_{\min}/10$ et le logarithme devient très négatif). Proche de la métrique finale,
+  qui est une erreur absolue : piste sérieuse. \\
+huber & compromis : quadratique près de 0, absolue au-delà d'un seuil (paramètre \texttt{alpha}, à régler). \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La perte surveillée par l'arrêt précoce est, par défaut, celle qui correspond à \texttt{objective} : c'est ce qu'on veut.
+
+\section{Les options à essayer ensuite}
+
+Ces options ne font pas partie de la première version. On les essaie une par une, une fois la chaîne complète en place,
+et on ne garde que celles qui améliorent le score en mode \texttt{domaine}.
+
+\begin{itemize}
+  \item \textbf{\texttt{linear\_tree=True}} : dans chaque feuille, une petite régression linéaire au lieu d'une constante.
+    La correction peut alors varier continûment avec l'horizon $h$ ou la pente $r_0$ à l'intérieur d'une feuille, ce
+    qui aide là où les arbres sont le plus faibles : les valeurs peu vues à l'entraînement. Le paramètre
+    \texttt{linear\_lambda} régularise ces régressions. Selon la documentation de LightGBM, cette option n'accepte pas
+    l'objectif \texttt{regression\_l1}, et elle fonctionne mieux si les variables sont à des échelles comparables.
+  \item \textbf{\texttt{extra\_trees=True}} : les seuils de découpe sont tirés au hasard au lieu d'être optimisés. Plus
+    de hasard, moins de surapprentissage.
+  \item \textbf{\texttt{monotone\_constraints}} : une liste d'entiers, un par colonne dans l'ordre de \texttt{COLONNES}
+    ($+1$ : la correction ne peut que croître avec la variable, $-1$ : décroître, $0$ : libre). Par exemple, $+1$ sur
+    \texttt{t\_mean} impose qu'une cellule plus chaude ne vieillisse pas moins vite. C'est une façon d'injecter de la
+    physique, utile pour un domaine inédit.
+\end{itemize}
+
+% ============================================================================
+\chapter{Les algorithmes}
+% ============================================================================
+
+\section{Les fichiers}
+
+\begin{center}
+\small
+\begin{tabular}{>{\ttfamily}l p{11.2cm}}
+\toprule
+\normalfont\textbf{Fichier} & \textbf{Contenu} \\
+\midrule
+submission/variables.py & copié de la forêt (RF, chapitre~3), avec \emph{une} modification : dans
+  \texttt{predire\_soh}, ne plus remplacer les \texttt{NaN} par $-999$ (LightGBM les gère) \\
+paires.py & copié sans changement (RF, chapitre~4) \\
+valider.py & \textbf{nouveau} : algorithmes~4.1 à 4.3 \\
+reglage.py & \textbf{nouveau} : algorithme~4.4 \\
+entrainer.py & adapté : algorithme~4.5 \\
+creer\_validation.py & copié sans changement (RF, chapitre~6) \\
+submission/submission.py & presque inchangé : algorithme~4.6 \\
+submission/requirements.txt & celui de la forêt, plus la ligne \texttt{lightgbm==4.7.0} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\attention[Une seule règle pour les \texttt{NaN}]{%
+Que l'on remplace les \texttt{NaN} ou non, il faut faire \emph{exactement la même chose} à l'entraînement et à la
+prédiction. Avec LightGBM, le plus simple est de ne jamais les remplacer. C'est même indispensable avec
+\texttt{linear\_tree} : une valeur $-999$ fausserait complètement les régressions linéaires des feuilles.}
+
+\section{Préparer les données et les poids}
+
+Les paires sont construites exactement comme pour la forêt. Seul ajout : les poids sont \emph{normalisés} pour avoir une
+moyenne de 1. Ils gardent les mêmes proportions (chaque cellule pèse autant), mais leurs sommes dans les feuilles
+deviennent comparables à \texttt{min\_child\_weight}.
+
+\begin{algo}{Données préparées et tableau de paires}
+\Function{preparer\_donnees}{}
+  \State charger le train, trié par cellule et \texttt{point\_index} \Comment{RF, chapitre~4}
+  \State pour chaque cellule : variables à chaque origine $o = 0, 8, 16, \ldots$ \Comment{une seule fois}
+  \State \Return le train, la liste des cellules, les lignes et les variables de chaque cellule
+\EndFunction
+\Function{tableau}{cellules, données, $r_\text{pop}$}
+  \State $P \gets$ paires de ces cellules, au plus 1\,500 par cellule, poids $1/n_c$ \Comment{RF, chapitre~4}
+  \State ajouter $r_0$, $h$, $h_\text{origine}$, chute\_ref (\textsc{preparer}) \Comment{RF, chapitre~3}
+  \State poids $\gets$ poids / moyenne des poids
+  \State \Return $X = P[\text{COLONNES}]$ (sans remplacer les \texttt{NaN}), $y = $ \textsc{cible}$(P)$, les poids
+\EndFunction
+\end{algo}
+
+\section{Entraîner un modèle avec arrêt précoce}
+
+C'est la brique centrale, utilisée par la validation et par le réglage.
+
+\begin{algo}{Entraînement avec arrêt précoce sur des cellules}
+\Function{entrainer\_avec\_arret}{params, cellules d'entraînement, données, $r_\text{pop}$}
+  \State couper les cellules en 80\,\% \og construction \fg{} et 20\,\% \og arrêt \fg{}
+    \Comment{\texttt{GroupShuffleSplit}, graine fixée}
+  \State $(X_A, y_A, w_A) \gets$ \Call{tableau}{cellules de construction}
+  \State $(X_B, y_B, w_B) \gets$ \Call{tableau}{cellules d'arrêt}
+  \State modèle $\gets$ \texttt{lgb.LGBMRegressor(**params)}
+  \State \texttt{modèle.fit}$(X_A, y_A, w_A)$ avec \texttt{eval\_set} $= [(X_B, y_B)]$, \texttt{eval\_sample\_weight}
+    $= [w_B]$
+  \Statex \hspace{2.2em} et les rappels \texttt{lgb.early\_stopping(100)}, \texttt{lgb.log\_evaluation(0)}
+  \State \Return le modèle et son \texttt{best\_iteration\_}
+\EndFunction
+\end{algo}
+
+La patience de l'arrêt précoce (100 arbres) est large exprès : avec un petit taux d'apprentissage, la perte peut stagner
+un moment avant de rebaisser.
+
+\section{Évaluer une configuration}
+
+L'évaluation suit exactement celle de la forêt (RF, chapitre~5) : mêmes blocs de cellules, même métrique. Ainsi, les
+scores sont directement comparables.
+
+\begin{center}
+\begin{tikzpicture}[x=0.13cm, y=0.55cm]
+  \fill[domB!55] (0,0) rectangle (80,1);   \node[font=\footnotesize, white] at (40,0.5) {construction des arbres};
+  \fill[domB!25] (80,0) rectangle (100,1); \node[font=\footnotesize] at (90,0.5) {arrêt};
+  \fill[accent!70] (100,0) rectangle (125,1); \node[font=\footnotesize, white] at (112.5,0.5) {validation};
+  \draw[decorate, decoration={brace, amplitude=4pt}] (0,1.15) -- (100,1.15)
+    node[midway, above=5pt, font=\footnotesize] {cellules d'entraînement du bloc};
+  \draw[decorate, decoration={brace, amplitude=4pt}] (100,1.15) -- (125,1.15)
+    node[midway, above=5pt, font=\footnotesize] {cellules du bloc};
+\end{tikzpicture}
+\legende{Trois rôles, toujours par cellules entières. Le jeu d'arrêt choisit le nombre d'arbres ; la validation note le
+modèle sans avoir rien choisi.}
+\end{center}
+
+\begin{algo}{Validation croisée d'une configuration}
+\Function{evaluer}{params, mode, données}
+  \If{mode $=$ \texttt{domaine}} blocs $\gets$ un bloc par domaine \Comment{entraîner sur les deux autres}
+  \Else{} blocs $\gets$ 5 blocs de cellules (\texttt{GroupKFold(n\_splits=5)}) \EndIf
+  \ForAll{bloc (cellules d'entraînement, cellules de validation)}
+    \State $r_\text{pop} \gets$ pente de population sur les cellules d'entraînement
+    \State (modèle, $n$) $\gets$ \Call{entrainer\_avec\_arret}{params, cellules d'entraînement, données, $r_\text{pop}$}
+    \ForAll{cellule de validation}
+      \State $Q \gets$ toutes ses paires (sans limite), puis \textsc{preparer}
+      \State $\widehat{\SoH} \gets s^\star - r_0 \cdot \exp(\text{modèle.predict}(Q[\text{COLONNES}])) \cdot h$
+      \State erreur de la cellule $\gets$ moyenne de $|\widehat{\SoH} - s_t|$
+    \EndFor
+    \State score du bloc $\gets$ moyenne des erreurs des cellules ; noter $n$
+  \EndFor
+  \State \Return moyenne et écart-type des scores des blocs, médiane des $n$
+\EndFunction
+\end{algo}
+
+Le programme principal de \texttt{valider.py} appelle \textsc{preparer\_donnees}, puis \textsc{evaluer} avec la
+configuration de départ, en mode \texttt{cellule} ou \texttt{domaine} selon l'argument de la ligne de commande, et
+affiche les deux scores et le nombre d'arbres.
+
+\section{Régler les hyperparamètres}
+
+Trois paramètres font l'essentiel : \texttt{num\_leaves}, \texttt{min\_child\_samples} et \texttt{reg\_lambda}. Le taux
+reste à 0,05 et le nombre d'arbres est choisi par l'arrêt précoce. On évalue une petite grille de
+$3 \times 3 \times 2 = 18$ combinaisons.
+
+\begin{algo}{Recherche sur grille}
+\State données $\gets$ \Call{preparer\_donnees}{} \Comment{une seule fois : c'est le plus long}
+\State grille $\gets$ \texttt{num\_leaves} $\in \{7, 15, 31\}$, \texttt{min\_child\_samples} $\in \{50, 200, 500\}$,
+  \texttt{reg\_lambda} $\in \{0, 1\}$
+\ForAll{combinaison de la grille} \Comment{\texttt{itertools.product}}
+  \State params $\gets$ configuration de départ, où l'on remplace les trois valeurs
+  \State noter le score \texttt{cellule}, le score \texttt{domaine} et le nombre d'arbres
+\EndFor
+\State trier par score \texttt{domaine} ; écrire le tableau dans \texttt{reglage.csv}
+\end{algo}
+
+Chaque combinaison entraîne 8 modèles (5 blocs et 3 domaines). Le temps total dépend de la machine, de l'ordre de
+quelques dizaines de minutes : lance la grille tôt.
+
+\attention[Choisir sans se tromper]{%
+\begin{itemize}
+  \item Choisir d'abord sur le score \texttt{domaine}, le plus proche d'un corpus inédit ; départager avec le score
+    \texttt{cellule}.
+  \item Entre deux réglages à moins d'un écart-type l'un de l'autre, prendre le plus simple (moins de feuilles, feuilles
+    plus grosses, plus de régularisation).
+  \item Essayer ensuite, une par une, la perte \texttt{regression\_l1}, puis les options du chapitre~3.
+  \item Plus on essaie de réglages sur les mêmes blocs, plus le score de validation devient optimiste. 18 combinaisons
+    plus quelques options, c'est raisonnable ; pas davantage.
+\end{itemize}}
+
+\section{Le modèle final}
+
+À l'entraînement final, on veut utiliser \emph{toutes} les cellules : on ne garde pas de jeu d'arrêt, et on fixe le
+nombre d'arbres à celui trouvé en validation.
+
+\begin{algo}{Entraînement final}
+\Require la configuration retenue, le nombre d'arbres $n^\star$ (médiane trouvée en validation), éventuellement un
+  dossier de validation locale
+\State charger le train ; si un dossier est donné, retirer ses cellules \Comment{pour le test officiel}
+\State $r_\text{pop} \gets$ pente de population ; $(X, y, w) \gets$ \Call{tableau}{toutes les cellules}
+\State $n \gets n^\star \times 1{,}15$ \Comment{le modèle final voit 25\,\% de cellules en plus}
+\State modèle $\gets$ \texttt{lgb.LGBMRegressor} avec la configuration retenue et \texttt{n\_estimators} $= n$
+\State \texttt{modèle.fit}$(X, y, w)$ \Comment{sans \texttt{eval\_set} ni arrêt précoce}
+\State sauvegarder \{modèle, $r_\text{pop}$\} dans \texttt{submission/modele.joblib} (\texttt{joblib.dump})
+\end{algo}
+
+Le facteur 1,15 est une règle empirique courante, pas une loi : avec plus de données, l'arrêt précoce aurait laissé
+pousser un peu plus d'arbres.
+
+\section{La soumission}
+
+\begin{algo}{Soumission}
+\Function{load\_model}{}
+  \State charger \texttt{modele.joblib} depuis le dossier de \texttt{submission.py}
+  \State MODELE $\gets$ le modèle \Comment{variable globale : pas de copie à chaque cellule}
+  \State \Return \{pente\_population\}
+\EndFunction
+\Function{predict}{model, historique, EFC cibles}
+  \State $v \gets$ \textsc{calculer\_variables}(historique) \Comment{RF, chapitre~3}
+  \State $P \gets v$ recopié une fois par cible ; colonne $e_t \gets$ EFC cibles ; \textsc{preparer}
+  \State $\widehat{\SoH} \gets s^\star - r_0 \cdot \exp(\text{MODELE.predict}(P[\text{COLONNES}])) \cdot h$
+  \State \Return $\widehat{\SoH}$ borné entre 0 et 110
+\EndFunction
+\end{algo}
+
+Le test de la soumission se fait comme pour la forêt (RF, chapitre~6) : mettre des cellules de côté, entraîner sans
+elles, lancer \texttt{evaluate\_future\_soh.py} sur ce dossier. Puis, \textbf{au moins une fois}, lancer
+\texttt{evaluate\_submissions.py} : c'est lui qui crée un environnement neuf et installe \texttt{requirements.txt}
+comme le serveur, donc lui qui détecte un problème d'installation de LightGBM.
+
+% ============================================================================
+\chapter{Pièges et vérifications}
+% ============================================================================
+
+\begin{center}
+\small
+\begin{tabular}{p{5cm} p{11.4cm}}
+\toprule
+\textbf{Piège} & \textbf{Comment l'éviter} \\
+\midrule
+\texttt{subsample} sans effet & mettre \texttt{subsample\_freq=1}. \\
+Poids trop petits & normaliser les poids à une moyenne de 1 ; sinon des feuilles peuvent être refusées par
+  \texttt{min\_child\_weight} sans que rien ne le signale. \\
+Jeu d'arrêt fait de lignes & le faire avec des cellules entières (\texttt{GroupShuffleSplit}). \\
+\texttt{NaN} traités différemment & ne jamais les remplacer, ni à l'entraînement, ni à la prédiction. \\
+Colonnes dans un ordre différent & toujours passer \texttt{P[COLONNES]}. \\
+Nombre d'arbres oublié & le modèle final n'a pas d'arrêt précoce : reporter la valeur trouvée en validation. \\
+Installation sur le serveur & tester \texttt{evaluate\_submissions.py} dès le samedi ; repli :
+  \texttt{HistGradientBoostingRegressor}. \\
+Versions & \texttt{lightgbm==4.7.0} à l'entraînement et dans \texttt{requirements.txt}. \\
+Messages envahissants & \texttt{verbose=-1} et \texttt{lgb.log\_evaluation(0)}. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Ordre de travail conseillé}
+
+\begin{enumerate}
+  \item Ajouter LightGBM à l'environnement ; vérifier que \texttt{import lightgbm} fonctionne.
+  \item Copier les fichiers de la forêt ; retirer le remplacement des \texttt{NaN} dans \texttt{predire\_soh}.
+  \item Écrire \textsc{tableau} et \textsc{entrainer\_avec\_arret} ; vérifier sur un bloc que \texttt{best\_iteration\_}
+    n'est ni 1 (le modèle n'apprend rien) ni proche de 5000 (l'arrêt ne se déclenche pas).
+  \item Écrire \textsc{evaluer} ; obtenir les deux scores de la configuration de départ.
+  \item Écrire \texttt{entrainer.py} et \texttt{submission.py} ; tester avec \texttt{evaluate\_submissions.py}.
+  \item Seulement ensuite : la grille, la perte \texttt{regression\_l1}, les options.
+\end{enumerate}
+
+\section{Les chiffres à battre}
+
+\begin{center}
+\small
+\begin{tabular}{l c c c}
+\toprule
+\textbf{Validation} & \textbf{Référence} ($g = 0$) & \textbf{Forêt} & \textbf{LightGBM} \\
+\midrule
+5 blocs de cellules & 9,85 & 2,86 & à mesurer \\
+Un domaine mis de côté & 8,09 & 5,77 & à mesurer \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+En validation, LightGBM n'apprend que sur 80\,\% des cellules d'entraînement du bloc (le reste sert à l'arrêt), alors
+que la forêt les utilisait toutes : il part avec un léger désavantage, qui disparaît à l'entraînement final. Si les deux
+modèles sont proches, la moyenne de leurs corrections, $g = \frac12(g_\text{forêt} + g_\text{LightGBM})$, fait souvent
+mieux que chacun ; elle se valide de la même façon.
+
+\end{document}

@@ -1,0 +1,33 @@
+{
+  "protocol": {
+    "test": "e85b8afe73709a1f9723735b6760212403de2925b4dce37767e377284c648c9a",
+    "schema": "73fb7513d7ad305a15b41865680eee95348926395173678eab1e638b118ff8ae",
+    "evaluator": "edb979b459d323ee2af9d4a1f5e302b4e7794f8a7b74b016f674d6274d50d63c",
+    "launcher": "b951a4eb7606aff3afd910c43c99061e20b17c8bb8f00508989d5feeb021c598",
+    "batch": "fd2af5b355526eb1aaca38cb1a524f62dae6b65aae537a51bf36e5ffb04faddf",
+    "origin_stride": 8,
+    "target_stride": 8
+  },
+  "entries": {
+    "lgbm_test": {
+      "signature": {
+        "arbres.py": "387fbee7ab5a517f66617e63c9bc79ab09937c1fb2b6562870a44055e4294065",
+        "foret.npz": "1a4394d3db664811d7562f33044c9691fe38402b283a8372611738bfb1042eb0",
+        "jumeaux.npz": "7965d8036d47d8da70fcc3061951ddd4fd92b3315fac765b16bf0b30879a7498",
+        "modele.json": "6abeaad932664539dde5f53b264aa2e2145f1bb61ef5de15c834420da241ad28",
+        "requirements.txt": "e09f656c130b9c08b2c5ab7187c891295e449ed77febea2a6ceee9cc98ccb0fc",
+        "submission.py": "bc0dc37273ba180253360ee20d475efd663e397089e2bc5461148c6f32354745",
+        "variables.py": "1eec243195d23ea96fbd0fb92daea95ad305eac55eb1cf71f6488a6c27e4442e"
+      },
+      "result": {
+        "status": "ok",
+        "mae_macro_cell_pts": 2.621433560374417,
+        "inference_seconds": 61.07982586271828,
+        "n_origins": 4128,
+        "n_pairs": 546948,
+        "n_cells": 26,
+        "attempt": "lgbm_test/tentative_xsniy63i"
+      }
+    }
+  }
+}

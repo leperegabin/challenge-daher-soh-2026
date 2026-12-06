@@ -1,0 +1,2 @@
+﻿submission,status,attempt,mae_macro_cell_pts,inference_seconds,n_origins,n_pairs,n_cells,rank_mae,rank_inference
+lgbm_test,ok,lgbm_test/tentative_xsniy63i,2.621433560374417,61.07982586271828,4128,546948,26,1,1

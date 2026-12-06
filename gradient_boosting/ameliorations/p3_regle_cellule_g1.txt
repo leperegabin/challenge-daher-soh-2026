@@ -1,0 +1,9 @@
+                                      toutes      A      B      C  A avec  A sans  écart  mieux  pire
+essai                                                                                                
+référence LightGBM                     2.500  2.286  3.539  4.854   2.090   3.115    NaN    NaN   NaN
+jumelles 0.3 / sans 0.4 / autres 0.2   2.369  2.155  3.471  4.639   2.017   2.738 -0.131   77.0  52.0
+jumelles 0.3 / sans 0.3 / autres 0.3   2.372  2.159  3.519  4.540   2.017   2.760 -0.128   77.0  52.0
+jumelles 0.2 / sans 0.4 / autres 0.2   2.375  2.162  3.471  4.639   2.025   2.739 -0.124   80.0  46.0
+jumelles 0.3 / sans 0.5 / autres 0.2   2.372  2.158  3.471  4.639   2.017   2.754 -0.128   77.0  52.0
+jumelles 0.3 / sans 0.4 / autres 0.0   2.384  2.155  3.539  4.854   2.017   2.738 -0.115   66.0  48.0
+jumelles 0.2 / sans 0.3 / autres 0.1   2.384  2.166  3.475  4.745   2.025   2.762 -0.115   80.0  46.0

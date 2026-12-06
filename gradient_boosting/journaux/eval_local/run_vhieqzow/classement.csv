@@ -1,0 +1,2 @@
+﻿submission,status,attempt,mae_macro_cell_pts,inference_seconds,n_origins,n_pairs,n_cells,rank_mae,rank_inference
+lgbm_sacs,ok,lgbm_sacs/tentative_ecklggse,2.6905971786864913,233.54728132509626,4128,546948,26,1,1

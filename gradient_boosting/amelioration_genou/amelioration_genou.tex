@@ -1,0 +1,960 @@
+% !TEX program = lualatex
+% ============================================================================
+%  Data Challenge 2026 — Daher : audit du modèle LightGBM et genou des jumelles
+%  (même mise en page que les documents précédents)
+%  Compilation : LuaLaTeX (deux passes), depuis gradient_boosting/amelioration_genou/
+%  Figures : figures/ (figure_schema.py, comparer.py, diagnostics.py) ; tableaux : tables/
+% ============================================================================
+\documentclass[11pt,a4paper,oneside]{book}
+
+\usepackage[a4paper, top=2cm, bottom=2cm, left=1.7cm, right=1.7cm]{geometry}
+\usepackage{fontspec}
+\usepackage[french]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{unicode-math}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,calc,angles,quotes,arrows.meta,decorations.pathreplacing,positioning}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots,fillbetween}
+\usepackage{needspace}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{parskip}
+\usepackage{multicol}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{hyperref}
+
+% ----------------------------------------------------------------------------
+%  Couleurs et polices (identiques au cours)
+% ----------------------------------------------------------------------------
+\definecolor{accent}{HTML}{B4462E}
+\definecolor{encre}{HTML}{23252B}
+\definecolor{gris}{HTML}{8C857A}
+\definecolor{darkgreen}{RGB}{0,100,0}
+% Une couleur par domaine (corpus)
+\definecolor{domA}{HTML}{B4462E}
+\definecolor{domB}{HTML}{2E6FB4}
+\definecolor{domC}{HTML}{5B8C3A}
+\definecolor{violet}{HTML}{7A4FA0}
+
+\IfFontExistsTF{EBGaramond-Regular.otf}
+  {\setmainfont{EBGaramond}[Extension=.otf, UprightFont=*-Regular,
+     ItalicFont=*-Italic, BoldFont=*-SemiBold, BoldItalicFont=*-SemiBoldItalic,
+     Numbers=OldStyle]
+   \newfontfamily\chiffres{EBGaramond}[Extension=.otf, UprightFont=*-SemiBold,
+     Numbers=Lining]}
+  {\setmainfont{EB Garamond}[Numbers=OldStyle, BoldFont={* SemiBold}]
+   \newfontfamily\chiffres{EB Garamond SemiBold}[Numbers=Lining]}
+
+\IfFontExistsTF{Garamond-Math.otf}
+  {\setmathfont{Garamond-Math.otf}[StylisticSet={7,9}]}
+  {\setmathfont{Latin Modern Math}}
+
+\color{encre}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.3em}
+\linespread{1.04}
+\setlength{\emergencystretch}{2.5em}
+
+\hypersetup{colorlinks=true, linkcolor=encre, citecolor=green, urlcolor=accent}
+
+% Style commun des graphiques
+\pgfplotsset{
+  cours/.style={
+    axis lines=left, axis line style={encre, thick, -{Stealth}},
+    tick style={encre}, tick label style={font=\footnotesize},
+    label style={font=\small}, title style={font=\small\itshape},
+    grid=major, grid style={gris!25, very thin},
+    legend style={font=\footnotesize, draw=none, fill=white, fill opacity=0.85, text opacity=1},
+    legend cell align=left,
+    every axis plot/.append style={line join=round},
+    /pgf/number format/use comma, /pgf/number format/1000 sep={\,}},
+}
+
+% ----------------------------------------------------------------------------
+%  En-têtes et pieds de page
+% ----------------------------------------------------------------------------
+\pagestyle{fancy}
+\setlength{\headheight}{14pt}
+\fancyhf{}
+\newcommand{\piedDePage}{%
+  \fancyfoot[L]{\small\color{gris}gabin.lepere.pro@gmail.com}%
+  \fancyfoot[C]{\small\color{gris}\chiffres\thepage}%
+  \fancyfoot[R]{\small\color{gris}\textsc{G.~Lepere}}}
+\piedDePage
+\fancyhead[L]{\small\color{gris}\itshape\nouppercase{\leftmark}}
+\fancyhead[R]{\small\color{gris}Audit et genou des jumelles \textperiodcentered{} Daher 2026}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{gris!50}\hrule width\headwidth height\headrulewidth}}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \piedDePage
+  \renewcommand{\headrulewidth}{0pt}}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+
+\newcommand{\capsesp}[1]{%
+  {\footnotesize\addfontfeature{LetterSpace=14}\MakeUppercase{#1}}}
+
+% Rappel de cours :  \rappel[Titre]{Texte}
+\newtcolorbox{rappelbox}{enhanced, breakable, sharp corners,
+  colback=accent!5, colframe=accent, boxrule=0pt, leftrule=1.5pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt}
+
+\newcommand{\rappel}[2][]{%
+  \par\vspace{1.3em}%
+  \begin{rappelbox}
+    \noindent{\color{accent}\capsesp{Rappel du cours}}%
+    \if\relax\detokenize{#1}\relax\else
+      \hspace{0.5em}{\color{accent!45}\textbullet}\hspace{0.5em}{\large\itshape #1}%
+    \fi
+    \par\vspace{0.1em}%
+    #2
+  \end{rappelbox}}
+
+% Mise en perspective :  \prolongement[Titre]{Texte}
+\newtcolorbox{prolongementbox}{enhanced, breakable, sharp corners,
+  colback=gris!8, colframe=gris!60, boxrule=0pt, leftrule=1.5pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt}
+
+\newcommand{\prolongement}[2][]{%
+  \par\vspace{1.3em}%
+  \begin{prolongementbox}
+    \noindent{\color{gris}\capsesp{Pour aller plus loin}}%
+    \if\relax\detokenize{#1}\relax\else
+      \hspace{0.5em}{\color{gris!60}\textbullet}\hspace{0.5em}{\large\itshape #1}%
+    \fi
+    \par\vspace{0.1em}%
+    #2
+  \end{prolongementbox}}
+
+% Point d'attention :  \attention[Titre]{Texte}
+\newtcolorbox{attentionbox}{enhanced, breakable, sharp corners,
+  colback=domB!5, colframe=domB, boxrule=0pt, leftrule=1.5pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt}
+
+\newcommand{\attention}[2][]{%
+  \par\vspace{1.3em}%
+  \begin{attentionbox}
+    \noindent{\color{domB}\capsesp{Attention}}%
+    \if\relax\detokenize{#1}\relax\else
+      \hspace{0.5em}{\color{domB!45}\textbullet}\hspace{0.5em}{\large\itshape #1}%
+    \fi
+    \par\vspace{0.1em}%
+    #2
+  \end{attentionbox}}
+
+% Code Python :  \begin{codebox} ... \end{codebox}
+\newtcolorbox{codebox}{enhanced, breakable, sharp corners,
+  colback=gris!6, colframe=gris!60, boxrule=0pt, leftrule=1.5pt,
+  left=10pt, right=10pt, top=4pt, bottom=4pt, fontupper=\small}
+
+% Énoncés :  \enonce{Définition}{Titre facultatif}{Texte}
+\newtcolorbox{enoncebox}{enhanced, breakable, sharp corners,
+  colback=accent!5, colframe=accent, boxrule=0pt, leftrule=1.5pt,
+  left=10pt, right=10pt, top=6pt, bottom=6pt}
+
+\newcommand{\enonce}[3]{%
+  \par\vspace{0.8em}%
+  \begin{enoncebox}
+    \noindent{\color{accent}\capsesp{#1}}%
+    \if\relax\detokenize{#2}\relax\else
+      \hspace{0.5em}{\color{accent!45}\textbullet}\hspace{0.5em}{\large\itshape #2}%
+    \fi
+    \par\vspace{0.1em}%
+    #3
+  \end{enoncebox}\par\vspace{0.3em}}
+
+% Légende de figure discrète
+\newcommand{\legende}[1]{\par\vspace{0.2em}{\centering\small\color{gris}\itshape #1\par}\vspace{0.6em}}
+
+% ----------------------------------------------------------------------------
+%  Mise en forme du livre
+% ----------------------------------------------------------------------------
+\setcounter{secnumdepth}{0}
+\setcounter{tocdepth}{0}
+
+\titleformat{\chapter}[display]{\color{encre}}
+  {{\color{gris!60}\titlerule[0.4pt]}\vspace{0.4em}%
+   \hfill{\color{accent!25}\chiffres\fontsize{60}{60}\selectfont\thechapter}%
+   \vspace{0.2em}{\color{gris!60}\titlerule[0.4pt]}}
+  {0.8em}{\fontsize{26}{30}\selectfont}
+  []
+\titlespacing*{\chapter}{0pt}{0pt}{1.6em}
+\titleformat{\section}{\large\scshape\color{accent}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.3em}
+\titleformat{\subsection}{\large\itshape\color{encre}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{1em}{0.2em}
+\let\sectionOrigine\section
+\renewcommand{\section}{\par\Needspace{7\baselineskip}\sectionOrigine}
+
+% Raccourcis mathématiques
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\SoH}{\mathrm{SoH}}
+\newcommand{\EFC}{\mathrm{EFC}}
+\newcommand{\MAE}{\mathrm{MAE}}
+
+% ----------------------------------------------------------------------------
+%  Algorithmes
+% ----------------------------------------------------------------------------
+\usepackage[noend]{algpseudocode}
+\algrenewcommand\algorithmicrequire{\textbf{Entrées :}}
+\algrenewcommand\algorithmicensure{\textbf{Sortie :}}
+\algrenewcommand\algorithmicfor{\textbf{pour}}
+\algrenewcommand\algorithmicforall{\textbf{pour tout}}
+\algrenewcommand\algorithmicdo{\textbf{faire}}
+\algrenewcommand\algorithmicwhile{\textbf{tant que}}
+\algrenewcommand\algorithmicif{\textbf{si}}
+\algrenewcommand\algorithmicthen{\textbf{alors}}
+\algrenewcommand\algorithmicelse{\textbf{sinon}}
+\algrenewcommand\algorithmicreturn{\textbf{renvoyer}}
+\algrenewcommand\algorithmicfunction{\textbf{fonction}}
+\algrenewcommand\alglinenumber[1]{{\color{gris}\footnotesize\chiffres #1}}
+\algrenewcommand{\algorithmiccomment}[1]{\hfill{\color{gris}\itshape #1}}
+\newcommand{\To}{\textbf{ à }}
+
+\newcounter{algo}[chapter]
+\renewcommand{\thealgo}{\thechapter.\arabic{algo}}
+\newenvironment{algo}[1]{%
+  \par\Needspace{8\baselineskip}\vspace{0.9em}%
+  \refstepcounter{algo}%
+  \noindent{\color{accent}\rule{\linewidth}{0.6pt}}\par\nobreak\vspace{0.15em}%
+  \noindent{\color{accent}\capsesp{Algorithme}\hspace{0.35em}{\chiffres\thealgo}}%
+  \hspace{0.5em}{\color{accent!45}\textbullet}\hspace{0.5em}{\itshape #1}\par\nobreak\vspace{0.05em}%
+  \noindent{\color{gris!60}\rule{\linewidth}{0.4pt}}\par\nobreak\vspace{-0.4em}%
+  \begin{algorithmic}[1]}
+  {\end{algorithmic}\par\vspace{0.1em}%
+  \noindent{\color{accent}\rule{\linewidth}{0.6pt}}\par\vspace{0.6em}}
+
+
+% Figure PNG avec légende :  \figure{fichier}{largeur}{légende}
+\newcommand{\fig}[3]{%
+  \par\vspace{0.4em}{\centering\includegraphics[width=#2\linewidth]{figures/#1}\par}%
+  \legende{#3}}
+
+% Étiquettes de source :  \art  \don  \phy  \hyp
+\newcommand{\etiq}[2]{\mbox{\footnotesize\color{#1}[\textsc{#2}]}}
+\newcommand{\art}{\etiq{accent}{article}}
+\newcommand{\don}{\etiq{domB}{données}}
+\newcommand{\phy}{\etiq{domC}{physique}}
+\newcommand{\hyp}{\etiq{violet}{hypothèse}}
+\newcommand{\col}[1]{\texttt{\small #1}}
+
+% Figure et légende insécables (redéfinition de \fig)
+\renewcommand{\fig}[3]{%
+  \par\vspace{0.4em}\noindent\begin{minipage}{\linewidth}%
+  {\centering\includegraphics[width=#2\linewidth]{figures/#1}\par}%
+  \legende{#3}\end{minipage}\par}
+\begin{document}
+
+
+% ============================================================================
+%  Page de titre
+% ============================================================================
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+  \node[anchor=north west, align=left, text=encre]
+    at ([xshift=2.5cm, yshift=-7.5cm]current page.north west)
+    {\fontsize{40}{46}\selectfont Audit du modèle\\[0.1em]
+     \fontsize{40}{46}\selectfont et genou des jumelles};
+  \node[anchor=north west, align=left, text=gris]
+    at ([xshift=2.5cm, yshift=-11.3cm]current page.north west)
+    {\Large\itshape Data Challenge IA Pau 2026 \textperiodcentered{} sujet Daher};
+  \draw[accent, line width=1.2pt]
+    ([xshift=2.5cm, yshift=-12.6cm]current page.north west) -- ++(3cm,0);
+  \begin{scope}[shift={([xshift=2.5cm, yshift=-21cm]current page.north west)}, x=1.3cm, y=1cm]
+    \draw[gris!50, thin] (0,0) -- (12,0);
+    % la jumelle (train, trajectoire complète) et la cellule prédite, de même condition
+    \draw[gris!70, line width=1.0pt, dashed, domain=0:11, samples=150, smooth]
+      plot (\x, {4.3 - 0.55*sqrt(\x) - 0.16*max(0,\x-7.6)^2});
+    \draw[encre, line width=1.4pt, domain=0:5, samples=80, smooth]
+      plot (\x, {4.2 - 0.55*sqrt(\x)});
+    \draw[encre!40, line width=1.0pt, dotted, domain=5:12, samples=120, smooth]
+      plot (\x, {4.2 - 0.55*sqrt(\x) - 0.16*max(0,\x-8.2)^2});
+    \fill[encre] (5, {4.2 - 0.55*sqrt(5)}) circle (2.2pt);
+    \fill[accent] (7.6, {4.3 - 0.55*sqrt(7.6)}) circle (2.4pt);
+    \fill[gris] (8.2, {4.2 - 0.55*sqrt(8.2)}) circle (1.8pt);
+    \node[font=\footnotesize, text=gris, anchor=north west] at (0,-0.1) {passé connu};
+    \node[font=\footnotesize, text=gris, anchor=north] at (5,-0.1) {origine};
+    \draw[gris!60, thin] (5,0) -- (5,0.12);
+    \node[font=\footnotesize, text=accent, anchor=north] at (7.6,-0.1) {genou de la jumelle};
+    \draw[gris!60, thin] (7.6,0) -- (7.6,0.12);
+    \node[font=\footnotesize, text=gris, anchor=north east] at (12,-0.1) {horizon};
+  \end{scope}
+  \node[anchor=south west, align=left, text=gris]
+    at ([xshift=2.5cm, yshift=3cm]current page.south west)
+    {{\large\textsc{G.~Lepere}}\\[0.3em]
+     {\small gabin.lepere.pro@gmail.com}\\[0.3em]
+     {\small\chiffres 5 décembre 2026}};
+\end{tikzpicture}
+\end{titlepage}
+
+\tableofcontents
+% ============================================================================
+\chapter*{Résumé}
+\markboth{Résumé}{}
+% ============================================================================
+
+Ce document rend compte de deux tâches : vérifier que le modèle actuel fonctionne sans souci et que rien n'a été
+oublié, puis donner au modèle la position du genou des cellules jumelles, la première piste de l'analyse des erreurs.
+
+\enonce{En bref}{}{%
+\begin{itemize}
+  \item \textbf{Audit : rien d'oublié.} Le serveur et l'entraînement calculent les mêmes prédictions (546~948 couples,
+    écart d'au plus $6 \cdot 10^{-4}$ point, dû à l'arrondi JSON). Les 13 cas limites passent, et le score ne dépend
+    pas des versions de Python, numpy et pandas. Corrigés au passage : la mémoire de l'évaluation des arbres, la
+    documentation et les dépendances de la soumission.
+  \item \textbf{Genou des jumelles : pas de gain.} Neuf variables décrivent le genou des jumelles par rapport à
+    l'origine et à la cible. D'autres variantes changent la référence ou recalent le calendrier des jumelles. Aucune
+    ne bat le modèle actuel : en A, elles perdent de 0,01 à 0,22 point, et le résultat tient à deux graines.
+  \item \textbf{Pourquoi.} Le modèle voit déjà le genou des jumelles, dans leur chute alignée sur le SoH, et il est
+    calibré selon ce qu'elles disent. L'erreur qui reste au genou vient du calendrier propre de chaque cellule, que
+    l'historique ne révèle qu'en fin de vie.
+  \item \textbf{Ce qui améliore le modèle : la projection isotone.} Les prédictions de chaque origine sont rendues
+    non croissantes avec l'EFC cible. Le gain est de 0,010 point en validation croisée, et de 0,014 avec l'évaluateur
+    officiel (2,435 $\to$ 2,421). Il ne coûte rien et ne demande aucun réentraînement : c'est le seul changement de
+    la soumission.
+  \item \textbf{Moyenner 10 modèles au lieu de 5} ne gagne que 0,003 point et double le calcul : non retenu.
+\end{itemize}}
+
+\section{Les fichiers du dossier}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{>{\ttfamily\small}l p{11.4cm}}
+  \toprule
+  \normalfont\textsc{fichier} & \textsc{contenu} \\
+  \midrule
+  audit.py & contrôle d'équivalence entre le serveur et l'entraînement, et cas limites (chapitre~1) \\
+  audit\_*.json & résultats de l'audit \\
+  figure\_schema.py & figures du chapitre~2 \\
+  comparer.py & comparaison de deux validations croisées, découpe par découpe (chapitre~3) \\
+  resume\_cv.py & tableau récapitulatif des variantes \\
+  diagnostics.py & pourquoi le genou explicite n'aide pas (chapitre~4) ; résultats dans
+    \texttt{diagnostics.json} \\
+  post\_traitement.py & projection isotone et nombre de modèles, mesurés sur les prédictions hors bloc
+    (chapitre~5) \\
+  experimental/ & le code des variables de genou (\texttt{variables.py} et \texttt{submission.py} expérimentaux) \\
+  soumission\_reference/ & une copie complète de la soumission finale (\texttt{submission/}) \\
+  figures/, tables/ & les figures et tableaux de ce document \\
+  amelioration\_genou.md & le résumé de ce travail, rangé pour une IA \\
+  \bottomrule
+\end{tabular}
+\end{center}
+% ============================================================================
+\chapter{Audit du modèle actuel}
+% ============================================================================
+
+Avant d'améliorer le modèle, on vérifie qu'il fonctionne comme on le croit. La validation croisée mesure le
+\emph{pipeline d'entraînement} : la table des origines, les couples, les arbres. Le serveur, lui, appelle
+\texttt{predict} à sa manière. Si les deux ne calculaient pas exactement la même chose, nos scores de validation ne
+diraient rien du score du serveur, et toute amélioration mesurée en validation pourrait être fausse.
+
+\section{Ce que fait le serveur}
+
+Le script officiel \texttt{evaluate\_future\_soh.py} traite chaque cellule de test ainsi :
+\begin{itemize}
+  \item il place une origine toutes les 8 lignes, et des cibles toutes les 8 lignes après l'origine (EFC cible
+    strictement supérieur à l'EFC de l'origine) ;
+  \item il envoie les lignes de l'historique sous forme de texte JSON, avec 15 chiffres significatifs, puis les
+    reconstruit en tableau pandas. L'historique se cumule d'une origine à l'autre ;
+  \item il copie le modèle (\texttt{deepcopy}) au début de chaque cellule ;
+  \item la MAE est calculée par cellule, puis moyennée sur les cellules.
+\end{itemize}
+Trois choses peuvent donc différer de l'entraînement : les valeurs (arrondies par le JSON), les types de colonnes
+(reconstruits par pandas) et l'environnement Python (versions de numpy et pandas des examinateurs, inconnues).
+
+\section{Entraînement et serveur calculent la même chose}
+
+On reprend le modèle entraîné sans les 26 cellules mises de côté (20~\% de chaque domaine). Pour ces 26 cellules, on
+calcule chaque prédiction de deux façons et on les compare couple par couple.
+
+\begin{algo}{Contrôle d'équivalence (\texttt{amelioration\_genou/audit.py})}
+\Require soumission entraînée sans les cellules de test ; cellules de test
+\ForAll{cellule de test}
+  \State \textbf{côté serveur} : rejouer le protocole officiel (lignes passées en JSON, historique cumulé,
+    \texttt{deepcopy} du modèle) et appeler \texttt{predict} à chaque origine
+  \State \textbf{côté entraînement} : table des origines, couples et arbres, comme dans la validation croisée
+  \State vérifier que les deux côtés ont exactement les mêmes couples (origine, cible)
+  \State noter l'écart maximal entre les deux prédictions
+\EndFor
+\end{algo}
+
+\textbf{Résultat.} Les 546~948 couples sont les mêmes des deux côtés. Pour 25 cellules sur 26, l'écart maximal vaut au
+plus $4 \cdot 10^{-14}$ point de SoH : c'est la précision du calcul en virgule flottante. Pour la dernière, une seule
+origine sur 4~128 donne un écart de $6 \cdot 10^{-4}$ point. On a trouvé pourquoi : l'arrondi JSON à 15 chiffres modifie
+les entrées d'environ $10^{-16}$, et à cette origine une variable tombe exactement sur un seuil d'arbre. C'est inhérent
+au protocole du serveur et sans effet pratique.
+
+\enonce{Conclusion}{La validation croisée mesure ce que le serveur calculera}{%
+Les variables, l'aiguillage vers le modèle « seul », la conversion en SoH et les bornes sont identiques à
+l'entraînement et à l'inférence. Les gains mesurés en validation croisée sont donc transposables au serveur, au bruit
+statistique près.}
+
+\section{Cas limites}
+
+Chaque cas doit renvoyer des prédictions finies, en même nombre que les cibles demandées. On les teste sur la cellule
+de test la plus longue (4~778 lignes) et sur la plus courte (39 lignes).
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{p{5.2cm} p{8.6cm} c}
+  \toprule
+  \textsc{cas} & \textsc{ce qu'on simule} & \textsc{résultat} \\
+  \midrule
+  une seule ligne & première origine d'une cellule & ok \\
+  aucune cible & liste de cibles vide & ok (tableau vide) \\
+  aucun check-up connu & \col{soh\_last\_cu} et \col{EFC\_last\_cu} manquants partout & ok \\
+  colonnes objet et \texttt{None} & types reconstruits par pandas depuis le JSON & ok \\
+  domaine inconnu & capacité implicite de 4~Ah (ni A, ni B, ni C) & ok \\
+  cibles désordonnées & EFC cibles non triés & ok \\
+  cible avant le dernier CU & EFC cible antérieur au dernier check-up & ok \\
+  horizon très long & cibles à +5~000 et +20~000 EFC & ok (plancher 30~\%) \\
+  cellule calendaire & 50 fois moins d'EFC par jour, 98~\% de repos & ok \\
+  check-up qui disparaît & \col{EFC\_last\_cu} manquant sur la seconde moitié & ok \\
+  capteurs manquants & une ligne sur trois sans température ni courant & ok \\
+  colonnes dans un autre ordre & ordre des colonnes inversé & ok \\
+  \col{has\_cu} booléen & type booléen au lieu d'entier & ok \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Une prédiction sur l'historique complet de la cellule la plus longue prend 7~ms.
+
+\section{Versions des bibliothèques}
+
+On ne connaît ni la version de Python des examinateurs, ni leurs versions de numpy et pandas. Un indice : l'évaluateur
+officiel (\texttt{evaluate\_submissions.py}) utilise une fonction apparue avec Python 3.11 et refuse de démarrer sous
+Python 3.10. Le serveur tourne donc au moins en Python 3.11. On lance cet évaluateur sur 6 cellules de test (les deux
+plus courtes, une cellule moyenne de chaque domaine, la plus longue), dans trois environnements :
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{l l l l r}
+  \toprule
+  \textsc{environnement} & \textsc{python} & \textsc{numpy} & \textsc{pandas} & \textsc{mae macro (6 cellules)} \\
+  \midrule
+  récent & 3.12 & 2.5.5 & 3.1.2 & 2,309580170474301 \\
+  ancien & 3.11 & 1.26.4 & 2.1.4 & 2,309580170474305 \\
+  très ancien & 3.11 & 1.24.4 & 1.5.3 & 2,309580170474305 \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Les trois MAE sont identiques à $4 \cdot 10^{-15}$ près : le code de la soumission ne dépend pas de la version des
+bibliothèques.
+
+\section{Ce qui a été corrigé ou ajouté}
+
+\begin{itemize}
+  \item \textbf{Mémoire de l'évaluation des arbres.} \texttt{arbres.py} parcourt tous les arbres pour toutes les lignes
+    d'un coup, avec des tableaux de taille (nombre d'arbres $\times$ nombre de lignes). Sur le serveur, un appel ne
+    reçoit que les cibles d'une origine (quelques centaines au plus) : aucun risque. Mais l'audit, qui prédit 70~000
+    couples d'un coup, montait à 7,5~Go. Les lignes sont maintenant traitées par blocs de 2~000 : mémoire bornée,
+    résultats identiques.
+  \item \textbf{Documentation de la soumission.} Le règlement demande de « joindre une courte documentation » : un
+    fichier \texttt{README.md} décrit maintenant le modèle, les fichiers et les dépendances, dans le dossier
+    \texttt{submission/}.
+  \item \textbf{Dépendances.} \texttt{requirements.txt} contenait \texttt{numpy} sans version. La documentation
+    demande « idéalement la version validée », mais figer \texttt{numpy==2.5.5} serait risqué : si cette version n'existe
+    pas pour le Python des examinateurs, l'installation échoue et la soumission est perdue. On écrit donc
+    \texttt{numpy>=1.24}, la plus ancienne version testée, avec les versions validées en commentaire.
+  \item \textbf{Nettoyage.} Le dossier \texttt{\_\_pycache\_\_} est retiré de la soumission.
+\end{itemize}
+% ============================================================================
+\chapter{Le genou des jumelles}
+% ============================================================================
+
+\section{Le problème à résoudre}
+
+L'analyse des erreurs a montré que le genou fait la moitié de l'erreur. Les couples dont le dernier check-up connu est
+avant le genou et la cible après (« avant $\to$ après ») pèsent 23~\% du score mais font 48~\% de l'erreur, avec une MAE
+de 5,1 points. Le modèle y est trop optimiste de 3,2 points en moyenne : il ne voit pas venir l'accélération.
+
+Or le genou se reproduit très bien d'une jumelle à l'autre. À condition d'essai égale, l'écart-type du SoH au genou est
+de 1,6 point, contre 6,1 sur l'ensemble des cellules. L'EFC du genou varie davantage (environ $\pm 16$~\%), mais reste
+bien plus groupé qu'entre conditions. Les jumelles disent donc \emph{à quel SoH} le genou arrivera, et à peu près
+\emph{quand}.
+
+Le modèle actuel voit déjà les jumelles, à travers leur chute de SoH sur l'horizon. Mais cette chute mélange tout : la
+partie lente et la partie rapide. Rien ne lui dit explicitement « le genou de tes jumelles est à 4 points sous ton SoH
+actuel, et ta cible tombe 150 EFC après ». C'est ce qu'on ajoute.
+
+\section{Repérer le genou d'une jumelle}
+
+On reprend exactement la méthode de l'analyse des erreurs : un ajustement « charnière », deux droites qui se rejoignent
+au genou. On l'applique à la trajectoire de chaque jumelle telle qu'elle est stockée dans la soumission (une ligne sur
+8, rendue non croissante).
+
+\begin{algo}{Genou d'une jumelle (\texttt{genou\_trajectoire} dans \texttt{variables.py})}
+\Require trajectoire complète $(e_i, s_i)$ d'une cellule du train : EFC et SoH, une ligne sur 8
+\State retirer les points des 10 premiers \% de l'EFC \Comment{chute rapide du début de vie}
+\If{moins de 8 points restants}
+  \State \Return pas de genou
+\EndIf
+\ForAll{$e_k$ parmi 40 quantiles de l'EFC (de 5 \% à 95 \%)}
+  \State ajuster $s = a - b_1 e - b_2 \max(0, e - e_k)$ par moindres carrés
+\EndFor
+\State garder le $e_k$ de plus petite erreur ; pente avant $p_1 = b_1$, pente après $p_2 = b_1 + b_2$
+\If{$p_2 \geq 1{,}5\,p_1$ \textbf{et} $p_2 - p_1 \geq 0{,}005$ point/EFC}
+  \State \Return $(E_k, S_k, p_1, p_2)$ avec $E_k = e_k$ et $S_k = a - b_1 e_k$
+\Else
+  \State \Return pas de genou
+\EndIf
+\end{algo}
+
+\fig{charniere.png}{0.72}{Ajustement charnière sur une jumelle du train. La pente est multipliée par 5,6 au genou.}
+
+\textbf{Contrôle.} Sur les trajectoires stockées, on retrouve les 86 genoux de l'analyse des erreurs (calculés sur la
+série complète, une ligne sur deux), avec un écart médian de 0,35~\% sur l'EFC du genou et de 0,10 point sur son SoH.
+80 des 115 jumelles du domaine A ont un genou net.
+
+Le genou est calculé une fois, au chargement des jumelles. Le même code sert donc à l'entraînement (bibliothèque de
+jumelles construite par \texttt{paires.py}) et à l'inférence (\texttt{jumeaux.npz} lu par \texttt{submission.py}). Le
+format de \texttt{jumeaux.npz} ne change pas.
+
+\section{Les variables}
+
+Pour une origine, on connaît le SoH $s^*$ du dernier check-up, à l'EFC $e^*$. Comme avant, chaque jumelle est
+\emph{alignée sur le SoH} : $e_j$ est l'EFC où la jumelle avait le SoH $s^*$. La cible est à l'horizon $h = e_t -
+e^*$.
+
+\fig{schema_genou.png}{1.0}{À gauche, ce que le modèle connaît de la cellule à l'origine. À droite, une jumelle
+alignée sur le même SoH : la position de son genou par rapport au point aligné et à la cible.}
+
+Les nouvelles variables (médianes sur les jumelles qui ont un genou ; manquantes si aucune n'en a) :
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{>{\ttfamily\small}l p{11.2cm}}
+  \toprule
+  \normalfont\textsc{variable} & \textsc{définition} \\
+  \midrule
+  jum\_genou\_part & part des jumelles qui ont un genou net \\
+  jum\_genou\_ecart & $s^* - S_k$ : points de SoH à perdre avant le genou (négatif : genou déjà passé) \\
+  jum\_genou\_reste & $E_k - e_j$ : EFC qui séparaient la jumelle de son genou, au même SoH \\
+  jum\_genou\_apres & $h - \text{reste}$ : EFC de l'horizon passés après le genou (positif : cible après le genou) \\
+  jum\_genou\_pente & $p_2$ : pente après le genou (point/EFC) \\
+  jum\_genou\_rapport & $p_2 / p_1$ : accélération au genou \\
+  jum\_genou\_surplus\_jum & $\max(p_2 - r_0, 0) \cdot \max(\text{après}, 0)$ : chute supplémentaire due au genou,
+    avec le calendrier de la jumelle \\
+  jum\_genou\_apres\_propre & $h - \max(\text{écart}, 0) / r_0$ : même idée qu'\texttt{apres}, mais le genou est atteint
+    à la pente récente $r_0$ de la cellule \\
+  jum\_genou\_surplus & $\max(p_2 - r_0, 0) \cdot \max(\text{après\_propre}, 0)$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+La variable la plus parlante est le \textbf{surplus} : si la cible tombe 150 EFC après le genou, et que la pente
+après le genou dépasse de 0,05 point/EFC la pente actuelle de la cellule, il faut s'attendre à 7,5 points de chute en plus
+de la référence. Le modèle reçoit aussi les ingrédients séparément, pour pouvoir les combiner autrement.
+
+\attention[Pas de fuite]{%
+Le genou utilisé est celui des \emph{jumelles} : des cellules du train, dont toute la trajectoire est connue. Le genou de
+la cellule prédite, qui demanderait son futur, n'est jamais calculé. À l'entraînement, une cellule n'est jamais sa
+propre jumelle ; en validation croisée, les jumelles ne viennent que des cellules d'entraînement du bloc.}
+
+\section{Une variante : recaler les jumelles sur la vitesse de la cellule}
+
+Deux jumelles atteignent leur genou au même SoH, mais pas au même moment. Si la cellule perd actuellement du SoH plus
+vite que sa jumelle au même SoH, elle atteindra sans doute son genou plus tôt. D'où une variante : on mesure
+\[
+  \rho = \frac{\text{pente récente de la cellule}}{\text{pente de la jumelle juste avant } e_j},
+\]
+sur une fenêtre de même largeur (bornée entre 1/3 et 3, définie à partir de 3 check-ups), et on suppose que la cellule
+parcourt la trajectoire de la jumelle $\rho$ fois plus vite. Le genou arrive alors $\text{reste}/\rho$ EFC plus tard,
+d'où \texttt{jum\_genou\_apres\_vitesse} et \texttt{jum\_genou\_surplus\_vitesse}, ainsi que la chute recalée
+\texttt{jum\_chute\_vitesse} $= f(e_j) - f(e_j + \rho h)$ et \texttt{jum\_log\_rho}.
+% ============================================================================
+\chapter{Expériences}
+% ============================================================================
+
+\section{Le protocole}
+
+Chaque variante est jugée par la validation croisée par cellule (5 blocs stratifiés par domaine), avec exactement la
+configuration de la soumission : 3 modèles principaux de 400 arbres par bloc, chacun sur 80~\% des cellules A, plus 1
+modèle « seul » pour l'aiguillage. La métrique est celle du serveur : MAE par cellule, puis moyenne des cellules.
+
+Pour que les comparaisons soient justes, toutes les variantes partagent les mêmes tirages : mêmes blocs, mêmes cellules
+par modèle, mêmes couples. Retirer une variable se fait en la mettant à « manquant » partout (\texttt{valider.py
+--masquer}) : le reste est inchangé. Un \textbf{témoin} masque toutes les nouvelles variables : il doit retrouver la
+MAE du modèle actuel.
+
+Même avec des tirages identiques, deux variantes ne voient pas exactement les mêmes arbres : LightGBM tire au hasard
+70~\% des variables à chaque arbre, et ce tirage change dès qu'on ajoute une variable. La suite de ce chapitre
+mesure l'ampleur de ce hasard.
+
+\section{Les variantes et leurs scores}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{l p{7.3cm} r r r r}
+  \toprule
+  \textsc{variante} & \textsc{ce qui change} & \textsc{macro} & \textsc{a} & \textsc{b} & \textsc{c} \\
+  \midrule
+  g0 & témoin : le modèle actuel (nouvelles variables masquées) & \textbf{2,440} & 2,260 & 3,367 & 4,342 \\
+  g1 & les 9 variables de genou & 2,489 & 2,310 & 3,338 & 4,514 \\
+  g2 & g1 sans \texttt{apres\_propre} ni \texttt{surplus} & 2,502 & 2,295 & 3,392 & 4,990 \\
+  g5 & seulement les variables qui dépendent de l'origine (écart, reste, après, surplus) & 2,496 & 2,306 & 3,411
+    & 4,614 \\
+  g6 & référence = chute des jumelles, au lieu de la loi en racine & 2,625 & 2,476 & 3,461 & 4,103 \\
+  g7 & référence + surplus de genou des jumelles & 2,557 & 2,379 & 3,442 & 4,496 \\
+  g9 & pseudo-jumelles pour B et C (cellules du même domaine) & 2,517 & 2,299 & 3,633 & 4,836 \\
+  g10 & taux d'apprentissage 0,02 au lieu de 0,03, 700 arbres au lieu de 400 & 2,454 & 2,271 & 3,308 & 4,537 \\
+  g11 & variables « vitesse » : jumelles recalées sur la vitesse de la cellule & 2,464 & 2,292 & 3,343 & 4,298 \\
+  \bottomrule
+\end{tabular}
+\end{center}
+\legende{Validation croisée par cellule, graine 0. MAE macro (moyenne des cellules) et par domaine, en points de SoH.
+Plus petit = meilleur.}
+
+Aucune variante ne bat le témoin. Dans le domaine A, le seul où les jumelles existent, toutes font moins bien,
+de 0,01 point (g10) à 0,22 point (g6). Les variables de genou (g1, g2, g5) y perdent de 0,035 à 0,05 point, et le
+recalage sur la vitesse (g11) 0,03 point.
+
+Une variante prévue n'a pas pu être testée. Elle imposait des \textbf{contraintes de monotonie} : plus la chute prévue
+par les jumelles est forte, plus le SoH prédit est bas. LightGBM refuse ces contraintes avec l'objectif L1 : il
+recalcule après coup la valeur de chaque feuille (une médiane), ce qui pourrait casser la monotonie. Passer à un autre
+objectif changerait tout le modèle. On a donc abandonné cette piste.
+
+\section{Le hasard de l'entraînement}
+\label{sec:hasard}
+
+Pour savoir si un écart de 0,05 point compte, on relance le témoin avec une autre graine. La graine fixe les couples
+tirés pour l'entraînement, les cellules de chaque modèle de l'ensemble et le hasard interne de LightGBM. Les blocs de
+validation, eux, ne changent pas.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{l l r r r r}
+  \toprule
+  & \textsc{graine} & \textsc{macro} & \textsc{a} & \textsc{b} & \textsc{c} \\
+  \midrule
+  témoin (g0) & 0 & 2,440 & 2,260 & 3,367 & 4,342 \\
+              & 1 & 2,512 & 2,300 & 3,546 & 4,854 \\
+  \midrule
+  variables de genou (g1) & 0 & 2,489 & 2,310 & 3,338 & 4,514 \\
+              & 1 & 2,550 & 2,355 & 3,539 & 4,634 \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Le même modèle varie de 0,07 point d'un entraînement à l'autre.} L'essentiel vient des domaines B et C, qui
+n'ont que quelques cellules : une poignée de prédictions y change tout le score du domaine. En A, l'écart n'est que de
+0,04 point. Ce n'est pas un effet des couples tirés pour l'évaluation : sur les couples communs aux deux validations,
+on retrouve le même écart (2,442 contre 2,514).
+
+\enonce{Méthode}{Ce que cela change pour lire le tableau}{%
+Deux variantes à la même graine partagent les tirages : leur écart est moins bruité que 0,07 point, mais pas nul,
+car ajouter une variable change tous les arbres qui suivent. Une variante n'est donc retenue que si elle bat le témoin
+\emph{à deux graines}. Pour les variables de genou, on a relancé g1 à la graine 1 et on l'a comparée au témoin à la
+même graine.}
+
+À la graine 1, les variables de genou font encore moins bien que le témoin : 2,550 contre 2,512. Surtout, l'écart
+est le même aux deux graines dans le domaine A, le seul où les jumelles existent : $+0{,}050$ puis $+0{,}055$ point.
+En B et C, les variables de genou sont toujours manquantes (pas de jumelles) : l'écart n'y vient que du hasard
+des arbres, et en C il change de signe d'une graine à l'autre. \textbf{Le résultat négatif est donc solide :
+les variables de genou dégradent le domaine A d'environ 0,05 point.}
+
+\section{Où les variables de genou changent les prédictions}
+\label{sec:exemples}
+
+On compare g1 au témoin couple par couple, avec les découpes de l'analyse des erreurs. La phase d'un couple est
+définie par le genou \emph{de la cellule elle-même}, connu après coup : on s'en sert pour lire les erreurs, pas pour
+prédire.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.12}
+\input{tables/t_phase_g1.tex}
+\end{center}
+\legende{Gain : contribution à la MAE macro (négatif = la variante fait moins bien). Biais : prédiction moins
+vérité, positif = trop optimiste.}
+
+Les couples qui traversent le genou, ceux qu'on voulait corriger, ne bougent presque pas : MAE 5,14 $\to$ 5,16, biais
++3,17 $\to$ +3,07. Les variables de genou rendent le modèle un peu plus pessimiste partout, y compris avant le genou,
+où il l'était déjà (biais $-0{,}74 \to -0{,}82$). C'est là que se perd l'essentiel des 0,05 point. À la graine 1,
+on retrouve le même schéma : avant $\to$ avant, 1,55 $\to$ 1,60 (biais $-0{,}71 \to -0{,}77$) ; avant $\to$ après,
+5,36 $\to$ 5,40.
+
+\fig{decoupes_g1.png}{1.0}{MAE du témoin (gris) et de la variante g1 (rouge) selon la phase du couple, l'horizon et le
+SoH vrai à la cible. La variante fait un peu moins bien dans presque toutes les classes.}
+
+\fig{exemples_g1.png}{1.0}{Trajectoires prédites depuis une origine avant le genou de la cellule (point noir), pour
+trois cellules où g1 gagne le plus et celle où elle perd le plus. Pointillés verticaux : genou de la cellule. Le
+témoin (tirets gris) plonge déjà au bon endroit : il voit le genou des jumelles.}
+
+Les exemples montrent l'essentiel : les deux modèles prédisent presque la même courbe, et le témoin plonge déjà au
+genou. Le chapitre suivant explique pourquoi.
+% ============================================================================
+\chapter{Pourquoi le genou explicite n'aide pas}
+\label{chap:diagnostic}
+% ============================================================================
+
+Le résultat du chapitre précédent est surprenant : l'analyse des erreurs désignait le genou comme la meilleure piste,
+et les jumelles le repèrent bien. On cherche donc où le raisonnement casse. Tous les chiffres de ce chapitre viennent de
+\texttt{diagnostics.py}.
+
+\section{Les jumelles situent bien le genou}
+
+Sur les couples de validation du domaine A qui ont des jumelles à genou :
+\begin{itemize}
+  \item le signe de \texttt{jum\_genou\_apres} donne la bonne phase (« avant $\to$ avant » ou « avant $\to$ après »)
+    dans \textbf{86~\%} des cas : 78~\% des couples qui traversent vraiment le genou sont détectés, et seulement 9~\%
+    des autres sont pris à tort ;
+  \item l'EFC du genou de la cellule, estimé par $e^* + \text{reste}$, n'est pas biaisé, et se trompe de 9~\% en
+    médiane ;
+  \item le SoH du genou est estimé à 1,15 point près (médiane).
+\end{itemize}
+L'information est donc bonne. Si le modèle ne s'améliore pas, c'est qu'il l'avait déjà.
+
+\section{Le modèle actuel voit déjà le genou des jumelles}
+
+On reprend les prédictions du modèle actuel (le témoin, sans les nouvelles variables) et on les classe selon ce que
+disent les jumelles : la cible tombe-t-elle avant ou après leur genou, et de combien ?
+
+\fig{biais_jumelles.png}{0.68}{Erreur signée du modèle actuel selon la position de la cible par rapport au genou
+des jumelles. L'erreur médiane reste proche de zéro dans chaque classe.}
+
+Dans chaque classe, l'erreur médiane est proche de zéro (de $-1{,}1$ à $+0{,}1$) et le biais moyen reste sous un
+demi-point. Autrement dit, \textbf{à information égale, le modèle actuel est déjà bien calibré}. Il n'a pas besoin des
+nouvelles variables pour savoir que la cible est après le genou des jumelles. Il le lit dans la chute des jumelles
+alignées sur le SoH (\texttt{jum\_chute\_soh}). Cette chute contient leur genou : si la cible tombe après, la chute
+prévue est forte.
+
+Les nouvelles variables redisent donc la même chose autrement. Elles ajoutent aussi du bruit, et surtout une prise pour
+le sur-apprentissage : certaines (pente après le genou, rapport des pentes, part des jumelles à genou) sont constantes
+pour un jeu de jumelles. À l'entraînement, chaque cellule a pour jumelles les \emph{autres} cellules de sa condition, et
+ces valeurs identifient donc la cellule. Les arbres peuvent alors apprendre ses particularités, qui ne se transposent pas.
+C'est cohérent avec la dégradation observée avant le genou, où le modèle devient plus pessimiste sans raison.
+
+\section{Ce qui reste : le calendrier propre de chaque cellule}
+
+L'erreur des couples qui traversent le genou vient surtout des cellules \emph{en avance ou en retard} sur leurs
+jumelles :
+\begin{itemize}
+  \item quand le genou de la cellule arrive plus tôt que celui de ses jumelles (cible après son genou, mais avant celui
+    des jumelles ; 3~\% du poids), le modèle est trop optimiste de 4,4 points ;
+  \item dans le cas inverse (2~\% du poids), il est trop pessimiste de 3,6 points.
+\end{itemize}
+D'une jumelle à l'autre, l'EFC du genou varie d'environ 20~\% (écart-type du logarithme : 0,21). Peut-on prévoir ce
+décalage avec l'historique de la cellule ? Une idée naturelle : si la cellule a atteint son SoH actuel en moins d'EFC
+que sa jumelle, son genou viendra plus tôt.
+
+\fig{calendrier.png}{0.95}{Chaque point est une paire (cellule, jumelle) de même condition, toutes deux avec un genou.
+En abscisse, l'avance de la cellule sur sa jumelle, mesurée au même SoH ; en ordonnée, l'avance de son genou.}
+
+C'est vrai, mais seulement tard : la corrélation vaut 0,18 quand l'avance est mesurée à 97~\% de SoH, 0,36 à 95~\%,
+0,62 à 90~\% et 0,72 à 88~\%. Au début de vie, la chute rapide initiale brouille tout. Et le modèle connaît déjà cette
+avance : c'est la variable \texttt{jum\_log\_kappa}, le logarithme de $e_j / e^*$.
+
+Dernière vérification, sans apprentissage : on projette les jumelles sur un calendrier étiré par cette avance, et on
+compare aux jumelles simplement alignées sur le SoH (couples du train, jumelles prises hors de la cellule elle-même).
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{l r r r}
+  \toprule
+  \textsc{prédicteur « jumelles seules »} & \textsc{mae, tous} & \textsc{mae avant $\to$ après} &
+    \textsc{biais avant $\to$ après} \\
+  \midrule
+  aligné sur le SoH (actuel) & 2,43 & 5,31 & +0,42 \\
+  étiré par l'avance $e_j / e^*$ & 2,81 & 5,90 & $-0{,}06$ \\
+  étirement progressif (nul à 97~\%, complet à 91~\%) & 2,65 & 5,54 & +0,29 \\
+  demi-étirement progressif & 2,42 & 5,23 & +0,48 \\
+  référence en racine (sans jumelles) & 6,44 & 12,51 & +10,21 \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+L'étirement corrige le biais, mais ajoute plus de bruit qu'il n'en retire : l'avance mesurée est elle-même trop
+imprécise. Le demi-étirement fait jeu égal.
+
+\enonce{Conclusion}{Le genou n'est pas le vrai verrou}{%
+Le modèle actuel exploite déjà le genou des jumelles. L'erreur qui reste autour du genou vient du calendrier propre de
+chaque cellule, que l'historique disponible ne prédit qu'à moitié, et seulement en fin de vie. Les variables de genou
+explicites n'apportent rien de nouveau et donnent au modèle une prise pour sur-apprendre.}
+% ============================================================================
+\chapter{Ce qui améliore le modèle}
+% ============================================================================
+
+Les variables de genou n'apportent rien. Les expériences ont pourtant fait apparaître deux défauts du modèle actuel,
+simples à corriger : des courbes prédites qui remontent par endroits, et une variance d'entraînement plus forte
+que prévu.
+
+\section{Des prédictions qui remontent}
+
+Pour une origine, le serveur demande en une seule fois le SoH à toutes les cibles futures. Le modèle prédit pourtant
+chaque cible séparément, et rien n'empêche la courbe prédite de remonter par endroits. En validation croisée, c'est
+le cas de 6~\% des pas d'une cible à la suivante. On voit ces petites bosses sur les exemples de la fin du
+chapitre~\ref{sec:exemples}. Or le SoH
+d'une cellule ne remonte pas sur des centaines d'EFC. Une bosse signifie donc que le modèle se trompe sur au moins une
+des deux cibles.
+
+Le modèle actuel n'imposait rien (\texttt{monotone=False}). La correction la plus simple, le minimum cumulé, avait été
+écartée : chaque prédiction y est ramenée sous les précédentes, ce qui ne fait que baisser les prédictions. La
+validation croisée le confirme (2,440 $\to$ 2,443). La bonne correction est symétrique : on cherche la suite non
+croissante \emph{la plus proche} des prédictions. C'est la régression isotone, calculée par l'algorithme PAV
+(\emph{pool adjacent violators}).
+
+\begin{algo}{Projection isotone des prédictions d'une origine (\texttt{variables.isotone\_decroissante})}
+\Require prédictions $p_1, \dots, p_m$, rangées par EFC cible croissant
+\State pile de blocs vide ; un bloc a une valeur et une taille
+\For{$i = 1$ \To $m$}
+  \State empiler le bloc $(p_i,\ 1)$
+  \While{la pile a au moins deux blocs et l'avant-dernier a une valeur plus petite que le dernier}
+    \State fusionner ces deux blocs : la valeur devient leur moyenne, pondérée par les tailles
+  \EndWhile
+\EndFor
+\State \Return chaque valeur de bloc, répétée autant de fois que la taille du bloc
+\end{algo}
+
+Le résultat est la suite non croissante $q$ qui minimise $\sum_i (q_i - p_i)^2$. Là où le modèle se contredit, les
+prédictions sont remplacées par leur moyenne ; ailleurs, rien ne change. Le coût est négligeable : quelques dizaines
+de microsecondes par origine. Une variante au sens L1, plus proche de la métrique (médiane des blocs au lieu de la
+moyenne), donne le même résultat (2,4304 contre 2,4299).
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\input{tables/t_post_traitement.tex}
+\end{center}
+\legende{Intervalle : bootstrap sur les cellules. Mêmes prédictions avant et après la projection : la comparaison ne
+dépend pas du hasard de l'entraînement.}
+
+Le gain est petit mais très régulier : environ 0,01 point, quelles que soient la variante et la graine. Il porte sur
+plus de 100 cellules sur 131, et aucune ne se dégrade.
+
+Dernière vérification avec l'évaluateur officiel, sur les 26 cellules mises de côté et le modèle entraîné sans elles :
+la MAE macro passe de \textbf{2,4350 à 2,4214}, soit $-0{,}014$ point. Le gain vient surtout du domaine A (2,438
+$\to$ 2,423) ; B et C bougent de moins de 0,002.
+
+\enonce{Décision}{Projection isotone dans \texttt{predict}}{%
+La soumission projette maintenant les prédictions de chaque origine sur une suite non croissante
+(\texttt{MONOTONE = "isotone"} dans \texttt{submission.py}). Cela ne demande ni réentraînement ni nouvelle dépendance.}
+
+\section{Moyenner plus de modèles ?}
+
+La soumission moyenne 5 modèles principaux, chacun entraîné sur 80~\% des cellules A tirées au hasard. Le hasard de
+l'entraînement pèse 0,07 point (chapitre~\ref{sec:hasard}) : moyenner davantage de modèles devrait réduire ce bruit, au
+prix d'un calcul plus long. On le mesure directement, par une validation croisée à 10 modèles par bloc où l'on note
+aussi la moyenne des 3 et des 5 premiers (\texttt{valider.py --sacs 10 --sacs-partiels 3,5}). Les 3 premiers modèles
+sont exactement ceux du témoin : la comparaison se fait à tirages identiques.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{l r r r r r r}
+  \toprule
+  & \multicolumn{2}{c}{\textsc{graine 0}} & \multicolumn{2}{c}{\textsc{graine 1}} & \multicolumn{2}{c}{\textsc{test de bout en bout}} \\
+  \textsc{modèles moyennés} & \textsc{macro} & \textsc{a} & \textsc{macro} & \textsc{a} & \textsc{mae} & \textsc{temps} \\
+  \midrule
+  3 & 2,440 & 2,260 & 2,512 & 2,300 & & \\
+  5 (soumission) & 2,437 & 2,252 & 2,490 & 2,291 & 2,421 & 169~s \\
+  10 & 2,457 & 2,263 & 2,464 & 2,278 & 2,447 & 398~s \\
+  \bottomrule
+\end{tabular}
+\end{center}
+\legende{Validation croisée : prédiction finale sans projection isotone. Test de bout en bout : évaluateur officiel,
+26 cellules mises de côté, avec projection isotone ; temps d'inférence total sur un portable.}
+
+En moyenne sur les deux graines, passer de 3 à 5 modèles gagne 0,012 point (2,476 $\to$ 2,464). Passer de 5 à 10
+n'en gagne plus que 0,003 (2,461), bien en dessous du bruit, et le test de bout en bout va même dans l'autre sens.
+Les 10 modèles \emph{stabilisent} le score (2,457 et 2,464 aux deux graines, contre 2,437 et 2,490 avec 5) sans
+vraiment l'améliorer. Ils doublent pourtant le calcul, à l'entraînement comme à l'inférence, et le jury note aussi
+« la proposition d'algorithmes dont le coût en calcul est faible ».
+
+\enonce{Décision}{On garde 5 modèles}{%
+Le modèle soumis reste celui de 5 modèles principaux et 3 modèles « seuls ». Seule la projection isotone change ses
+prédictions. Le modèle à 10 modèles, entraîné et testé, reste disponible dans \texttt{essai\_local/final\_g10/}.}
+
+\enonce{À retenir}{Le vrai niveau du modèle}{%
+Le score du témoin en validation croisée, 2,440, était un tirage favorable. Avec la configuration soumise (5
+modèles et projection isotone), la moyenne des deux graines est de \textbf{2,453} (2,428 et 2,478). C'est ce chiffre
+qu'il faut retenir, avec une incertitude de quelques centièmes.}
+% ============================================================================
+\chapter{La soumission finale}
+% ============================================================================
+
+\section{Ce qui change dans \texttt{submission/}}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{>{\ttfamily\small}l >{\raggedright\arraybackslash}p{11.6cm}}
+  \toprule
+  \normalfont\textsc{fichier} & \textsc{changement} \\
+  \midrule
+  submission.py & projection isotone des prédictions de chaque origine (\texttt{MONOTONE = "isotone"}) \\
+  variables.py & nouvelle fonction \texttt{isotone\_decroissante} ; \texttt{bornes} accepte
+    \texttt{monotone="isotone"}. Les variables sont inchangées : pas de variable de genou \\
+  foret*.npz, jumeaux.npz & inchangés : 5 modèles principaux, 3 modèles « seuls » (aucun réentraînement) \\
+  arbres.py & évaluation par blocs de 2~000 lignes (mémoire bornée, résultats identiques) \\
+  requirements.txt & \texttt{numpy>=1.24}, avec les versions testées en commentaire \\
+  README.md & nouveau : principe, fichiers, vérifications \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Le code des variables de genou reste disponible dans \texttt{amelioration\_genou/experimental/}, avec la marche à
+suivre pour refaire les expériences (\texttt{LISEZMOI.md}). Les scripts d'entraînement (\texttt{paires.py},
+\texttt{valider.py}, \texttt{entrainer.py}) marchent avec les deux versions de \texttt{variables.py}.
+
+\section{Vérifications refaites sur la version finale}
+
+On refait les contrôles du chapitre~1 avec le code final, sur le modèle entraîné sans les 26 cellules mises de
+côté (\texttt{essai\_local/final}, même code que \texttt{submission/}).
+
+\begin{itemize}
+  \item \textbf{Serveur et entraînement} (\texttt{audit\_final.json}) : 546~948 couples, les mêmes des deux côtés.
+    L'écart maximal reste de $6 \cdot 10^{-4}$ point, à la même origine que dans le chapitre~1 (arrondi JSON) ; partout
+    ailleurs, il est d'au plus $4 \cdot 10^{-14}$. Côté entraînement, la projection isotone est appliquée par origine
+    (\texttt{paires.isotone\_par\_origine}) : elle donne bien les mêmes prédictions que \texttt{predict}.
+  \item \textbf{Cas limites} : les 13 cas passent sur la cellule la plus longue et sur la plus courte. Dans les 26
+    essais, les prédictions sont non croissantes avec l'EFC cible, y compris quand les cibles arrivent dans le désordre.
+  \item \textbf{Versions} : l'évaluateur officiel donne la même MAE, à $3 \cdot 10^{-15}$ près, avec Python 3.12,
+    numpy 2.5.5 et pandas 3.1.2 ; Python 3.11, numpy 1.26.4 et pandas 2.1.4 ; Python 3.11, numpy 1.24.4 et
+    pandas 1.5.3.
+  \item \textbf{Évaluateur officiel}, 26 cellules mises de côté : MAE macro \textbf{2,421} (A 2,423 ; B 2,225 ; C 2,784),
+    contre 2,435 avant la projection isotone. L'inférence prend 169~s pour 4~128 origines, soit 41~ms par origine
+    sur un portable, loin de la limite d'une heure du serveur.
+\end{itemize}
+
+\section{Ce que l'on retient}
+
+\begin{itemize}
+  \item \textbf{Le genou des jumelles est déjà exploité.} Le modèle le lit dans la chute des jumelles alignées sur le
+    SoH. Toutes les façons de le donner explicitement (variables, référence, décalage, recalage) font moins bien que
+    le modèle actuel ; pour les variables de genou, c'est confirmé à deux graines.
+  \item \textbf{L'erreur qui reste au genou est une affaire de calendrier.} Certaines cellules atteignent leur genou
+    plus tôt ou plus tard que leurs jumelles. L'historique ne le révèle qu'en fin de vie, sous 92~\% de SoH environ,
+    et le modèle voit déjà cet indice (\texttt{jum\_log\_kappa}).
+  \item \textbf{Les petits gains sûrs étaient ailleurs} : rendre les courbes prédites non croissantes, et réduire la
+    variance de l'entraînement. Ni l'un ni l'autre ne demande de nouvelle variable.
+  \item \textbf{Une validation croisée seule ne suffit pas pour trancher.} Le même modèle varie de 0,07 point d'un
+    entraînement à l'autre. Tout écart de moins de 0,05 point doit être confirmé avec une seconde graine.
+\end{itemize}
+
+\section{Pistes pour la suite}
+
+\begin{itemize}
+  \item \textbf{Les domaines B et C.} Avec 10 et 6 cellules, ce sont eux qui rendent le score instable. Une piste :
+    un modèle propre à chacun, plus régularisé, ou une moyenne de beaucoup plus de modèles pour ces seules cellules.
+  \item \textbf{Le calendrier en fin de vie.} Sous 92~\% de SoH, l'avance de la cellule sur ses jumelles prédit bien
+    l'avance de son genou (corrélation 0,6 à 0,7). Une variable qui étire le calendrier des jumelles seulement dans ce
+    cas pourrait aider. Le chapitre~\ref{chap:diagnostic} montre qu'un étirement appliqué partout ajoute plus de bruit
+    qu'il n'en retire.
+\end{itemize}
+\end{document}

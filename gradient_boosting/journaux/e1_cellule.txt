@@ -1,0 +1,60 @@
+bloc 0 : 326266 couples d'entraînement, 208864 de validation, 238 s
+bloc 1 : 308678 couples d'entraînement, 351092 de validation, 492 s
+bloc 2 : 298055 couples d'entraînement, 324689 de validation, 776 s
+bloc 3 : 305208 couples d'entraînement, 287940 de validation, 1053 s
+bloc 4 : 313913 couples d'entraînement, 245596 de validation, 1352 s
+
+Découpe : cellule ; paramètres : {}
+                     macro  3.0Ah  5.0Ah  2.5Ah
+methode                                        
+ref_lineaire         9.246  9.588  5.660  7.464
+ref_lineaire+cummin  9.246  9.588  5.660  7.464
+ref_racine           6.401  6.589  4.706  5.253
+ref_racine+cummin    6.401  6.589  4.706  5.253
+ratio@250            2.993  2.866  4.012  3.847
+ratio@250+cummin     3.004  2.872  4.044  3.891
+ratio@500            2.876  2.717  4.063  3.993
+ratio@500+cummin     2.889  2.726  4.099  4.033
+ratio@1000           2.868  2.704  3.942  4.112
+ratio@1000+cummin    2.883  2.716  3.983  4.152
+ratio@1500           2.877  2.706  4.030  4.153
+ratio@1500+cummin    2.893  2.719  4.068  4.194
+ratio@2000           2.887  2.706  4.044  4.271
+ratio@2000+cummin    2.904  2.720  4.082  4.316
+residu@250           2.859  2.713  4.348  3.644
+residu@250+cummin    2.872  2.725  4.362  3.673
+residu@500           2.755  2.593  4.328  3.677
+residu@500+cummin    2.770  2.606  4.341  3.712
+residu@1000          2.723  2.546  4.313  3.808
+residu@1000+cummin   2.742  2.563  4.330  3.846
+residu@1500          2.729  2.543  4.367  3.882
+residu@1500+cummin   2.748  2.561  4.382  3.919
+residu@2000          2.738  2.547  4.377  3.955
+residu@2000+cummin   2.759  2.566  4.393  3.996
+
+Importance (gain, dernier bloc) :
+indice_depot     0.083
+s_ref            0.063
+chute_ref        0.061
+v_sd             0.045
+h                0.043
+h_jours          0.043
+dose_calend      0.040
+pente_2          0.039
+phi              0.031
+pente_globale    0.030
+pente_recente    0.029
+h_origine        0.027
+efc_entre_cu     0.027
+derive_v_std     0.023
+t_bain           0.022
+s_star           0.021
+h_sur_e          0.021
+soc_sd           0.019
+i_haut_C         0.019
+s_premier        0.018
+part_soc_haut    0.018
+derive_i_rms     0.017
+soc_moy          0.017
+repos            0.016
+t_moy            0.014

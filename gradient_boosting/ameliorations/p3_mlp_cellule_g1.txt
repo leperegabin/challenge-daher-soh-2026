@@ -1,0 +1,11 @@
+bloc 0 principal : MAE macro 4.242 (67 s)
+bloc 0 seul : MAE macro 3.143 (132 s)
+bloc 1 principal : MAE macro 2.780 (186 s)
+bloc 1 seul : MAE macro 2.507 (235 s)
+bloc 2 principal : MAE macro 4.105 (287 s)
+bloc 2 seul : MAE macro 3.616 (335 s)
+bloc 3 principal : MAE macro 2.113 (392 s)
+bloc 3 seul : MAE macro 2.955 (446 s)
+bloc 4 principal : MAE macro 2.902 (501 s)
+bloc 4 seul : MAE macro 2.848 (556 s)
+écrit cache/mlp_cellule_g1.parquet
